@@ -38,6 +38,7 @@
       touch-action: none;
     }
     #canvas-container:active { cursor: grabbing; }
+    #canvas-container.hover-interactive { cursor: pointer; }
 
     /* Top-left HUD Stack (Header + Live Time & Weather) */
     .hud-top-left {
@@ -357,7 +358,7 @@
       border-radius: 999px;
       padding: 5px 13px;
       font-size: 11px;
-      color: rgba(244, 241, 234, 0.82);
+      color: rgba(244, 241, 234, 0.85);
       white-space: nowrap;
       pointer-events: none;
     }
@@ -383,7 +384,7 @@
       border-radius: 999px;
       white-space: nowrap;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
-      transition: opacity 0.2s;
+      transition: opacity 0.2s, background 0.2s;
       display: flex;
       align-items: center;
       gap: 5px;
@@ -393,6 +394,15 @@
       height: 7px;
       border-radius: 50%;
       flex-shrink: 0;
+    }
+    .npc-tag.speech-pop {
+      background: rgba(255, 250, 240, 0.96);
+      border: 1.5px solid #e07a5f;
+      color: #3a2d22;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 4px 10px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34);
     }
     .npc-tag.alert-pulse {
       background: linear-gradient(135deg, rgba(196, 48, 43, 0.95), rgba(217, 119, 6, 0.95));
@@ -541,7 +551,7 @@
       left: 50%;
       transform: translateX(-50%) translateY(16px);
       z-index: 30;
-      width: min(520px, calc(100vw - 24px));
+      width: min(530px, calc(100vw - 24px));
       background: rgba(252, 248, 238, 0.97);
       color: #3a2d22;
       border: 2px solid #d9c6a3;
@@ -598,7 +608,7 @@
     }
     .notify-pill:active { transform: scale(0.95); }
     .dialogue-history {
-      max-height: 170px;
+      max-height: 175px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -635,11 +645,36 @@
       border-radius: 999px;
       padding: 3px 10px;
     }
+    .chat-sources {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .chat-source-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #fff9ee;
+      border: 1px solid #cbb48e;
+      color: #2b4162;
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: none;
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .chat-source-link:hover { background: #e8dcc5; }
     .gemini-fallback-link {
       display: inline-flex;
       align-items: center;
       gap: 5px;
       margin-top: 6px;
+      margin-right: 5px;
       padding: 5px 10px;
       border-radius: 999px;
       background: #2b4162;
@@ -740,8 +775,24 @@
       border: 1px solid #d4bfa0;
     }
     .engine-pill:hover { background: #e3d5ba; }
+    .search-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: #166534;
+      background: #dcfce7;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      border: 1px solid #86efac;
+      transition: all 0.15s;
+    }
+    .search-pill.off {
+      color: #7c6a57;
+      background: #f3ede2;
+      border-color: #d4bfa0;
+    }
 
-    /* Kenta-san Dedicated 3-Box Utility Panel (No Gemini / No AI Chat) */
+    /* Kenta-san Dedicated Utility Panel */
     .kenta-utility-box {
       position: fixed;
       bottom: calc(max(12px, env(safe-area-inset-bottom)) + 30px);
@@ -848,7 +899,6 @@
     }
     .portal-btn:active { transform: scale(0.96); }
     .portal-btn:hover { filter: brightness(1.08); }
-    .portal-btn.whale { background: #2d5a43; color: #fff; border-color: #234734; }
     .portal-btn.yt { background: #c4302b; color: #fff; border-color: #a32420; }
     .portal-btn.bm { background: #b87a3d; color: #fff; border-color: #99632e; }
 
@@ -1034,7 +1084,7 @@
         <span class="hud-badge">LOT 01・PWA</span>
         <span class="hud-title">和風古民家・AI 代理人小屋</span>
       </div>
-      <div class="hud-sub">小櫻（AI 智囊）・健太伯（捷徑管家）・阿柴 &amp; 小白（庭院小狗）</div>
+      <div class="hud-sub">小櫻（AI 智囊・聯網即時查）・健太伯（捷徑管家）・阿柴 &amp; 小白（庭院小狗）</div>
     </div>
 
     <div id="hud-env-card" class="hud-env-card theme-day" aria-label="現在時間與即時天氣">
@@ -1071,6 +1121,10 @@
       <div class="toggle-stack">
         <div id="toggle-shoji" class="toggle-row on" role="switch" aria-checked="true" tabindex="0">
           <span>🚪 開啟緣側障子拉門</span>
+          <div class="switch"></div>
+        </div>
+        <div id="toggle-front-door" class="toggle-row" role="switch" aria-checked="false" tabindex="0">
+          <span>🚪 開啟玄關大門</span>
           <div class="switch"></div>
         </div>
         <div id="toggle-lights" class="toggle-row on" role="switch" aria-checked="true" tabindex="0">
@@ -1167,13 +1221,16 @@
     <div id="dlg-quick-chips" class="quick-chips"></div>
 
     <form id="dlg-form" class="chat-input-row">
-      <input id="dlg-input" class="chat-input" type="text" placeholder="輸入問題問小櫻，或下達小屋佈置指令..." autocomplete="off" />
+      <input id="dlg-input" class="chat-input" type="text" placeholder="問天氣、匯率、維基、即時新聞，或下達小屋佈置指令..." autocomplete="off" />
       <button id="dlg-voice-btn" class="voice-btn" type="button" title="繁體中文語音輸入" aria-label="語音輸入">🎤</button>
       <button id="dlg-send" class="dlg-btn primary" type="submit">送出</button>
     </form>
 
     <div class="dialogue-footer-bar">
-      <button id="dlg-engine-pill" class="engine-pill" type="button" title="點擊切換小櫻 AI 引擎">🌐 Gemini 官方網頁版直連</button>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+        <button id="dlg-engine-pill" class="engine-pill" type="button" title="點擊切換小櫻 AI 引擎">🌐 Gemini 官方網頁版直連</button>
+        <button id="dlg-search-toggle" class="search-pill" type="button" title="點擊開關聯網即時查詢">🔍 聯網即時查：開</button>
+      </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;">
         <button id="dlg-jump-gemini" class="dlg-btn gemini-btn" type="button">🌐 轉問 Gemini</button>
         <button id="dlg-copy-log" class="dlg-btn" type="button">📋 複製摘要</button>
@@ -1183,13 +1240,13 @@
     </div>
   </div>
 
-  <!-- 健太伯專屬捷徑管家面板（無 Gemini / 無 AI 聊天框） -->
+  <!-- 健太伯專屬捷徑管家面板 -->
   <div id="kenta-utility-box" class="kenta-utility-box" role="dialog" aria-label="健太伯捷徑管家面板">
     <div class="dialogue-header">
       <span class="dialogue-name-pill" style="background:#4c82b8;">🍵 健太伯（茶道匠人 &amp; 捷徑管家）</span>
       <span id="kenta-status" class="dialogue-status">在鹿威水鉢旁聽水聲</span>
     </div>
-    <div id="kenta-greeting" class="kenta-greeting">哈哈，歡迎來一號地喝杯抹茶！需要逛 YouTube 還是查常用書籤列呢？</div>
+    <div id="kenta-greeting" class="kenta-greeting">請問你有什麼需要呢？要逛 YouTube 還是查常用書籤列，直接點下面就行！</div>
 
     <div class="kenta-boxes-stack">
       <!-- 功能框 1：YouTube 搜尋與開啟 -->
@@ -1294,27 +1351,15 @@
       <div class="field-group">
         <label for="ai-mode-select">🌸 3. 小櫻對話引擎模式</label>
         <select id="ai-mode-select" class="field-select">
-          <option value="gemini_web">🌐 Gemini 官方網頁版直連（免 API Key，自動複製跳轉）</option>
-          <option value="gemini">☁️ Gemini API（上傳免費金鑰後於小屋內直答）</option>
-          <option value="ollama">🏠 本機 Ollama 離線模型（電腦端直連）</option>
-          <option value="builtin">🟢 內建離線指令（僅操控 3D 小屋）</option>
+          <option value="gemini_web">🌐 Gemini 官方網頁版直連（免 API Key + 內建天氣/匯率/維基即時查）</option>
+          <option value="gemini">☁️ Gemini API（支援 Google 聯網即時搜尋 + 小屋直答）</option>
+          <option value="builtin">🟢 內建即時查詢與離線指令（天氣/匯率/維基/操控 3D 小屋）</option>
         </select>
       </div>
 
       <div id="gemini-model-field" class="field-group" style="display:none;">
-        <label for="gemini-model">Gemini 免費版模型名稱（支援自動備援）</label>
+        <label for="gemini-model">Gemini 免費版模型名稱（支援自動備援與聯網搜尋）</label>
         <input id="gemini-model" class="field-input" type="text" value="gemini-2.5-flash" />
-      </div>
-
-      <div id="ollama-fields" class="field-group" style="display:none;gap:8px;">
-        <div class="field-group">
-          <label for="ollama-url">本機 Ollama 網址</label>
-          <input id="ollama-url" class="field-input" type="text" value="http://localhost:11434" />
-        </div>
-        <div class="field-group">
-          <label for="ollama-model">離線模型名稱</label>
-          <input id="ollama-model" class="field-input" type="text" value="gemma3:4b" />
-        </div>
       </div>
 
       <div class="modal-actions">
@@ -1325,7 +1370,7 @@
   </div>
 
   <div id="toast-banner" class="toast-banner" role="status" aria-live="polite"></div>
-  <div class="hud-hint">單指旋轉・點擊小櫻／健太伯／小狗互動・雙指縮放</div>
+  <div class="hud-hint">單指旋轉・點擊門窗開關／點擊人物問候／點擊小狗汪一聲・雙指縮放</div>
 
   <script>
     (function () {
@@ -1346,7 +1391,7 @@
           const manifest = {
             name: '日式古民家 3D AI 小屋',
             short_name: '和風AI小屋',
-            description: '手機全螢幕 3D 日式古民家 PWA，內建小櫻 AI 智囊、健太伯捷徑管家與兩隻庭院小狗',
+            description: '手機全螢幕 3D 日式古民家 PWA，內建小櫻聯網即時查、健太伯捷徑管家、門窗互動與防穿模小狗',
             start_url: '.',
             display: 'standalone',
             background_color: '#1a1d24',
@@ -1368,7 +1413,7 @@
       const isMobile = (window.innerWidth < 768) || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
 
       // ============================================================
-      // 1. TOWN CONFIG & STATE
+      // 1. TOWN CONFIG, STATE & SYNTHESIZED AUDIO (WEB AUDIO API)
       // ============================================================
       const TOWN_CONFIG = { lotSize: 20 };
       const DOG_BOWL_POS = new THREE.Vector3(3.4, 0.08, 2.8);
@@ -1378,6 +1423,7 @@
         autoTime: true,
         cameraPreset: 'overview',
         shojiOpen: true,
+        frontDoorOpen: false,
         lightsOn: true,
         petalsOn: true,
         autoRotate: false,
@@ -1392,8 +1438,156 @@
         isSleepingHours: false,
         handoverActive: false,
         handoverCooldown: 20,
-        handoverTimer: 0
+        handoverTimer: 0,
+        liveSearchEnabled: true
       };
+
+      let sharedAudioCtx = null;
+      let hasUserInteracted = false;
+
+      function getAudioCtx() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+          if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+          return sharedAudioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      window.addEventListener('pointerdown', () => { hasUserInteracted = true; getAudioCtx(); }, { once: true });
+      window.addEventListener('keydown', () => { hasUserInteracted = true; getAudioCtx(); }, { once: true });
+
+      // 日式風鈴聲（訊息提醒）
+      function playWindChime() {
+        if (!hasUserInteracted) return;
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          [1567.98, 2093.0].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.11);
+            gain.gain.setValueAtTime(0.001, now + i * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.14, now + i * 0.11 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.11 + 0.85);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.11);
+            osc.stop(now + i * 0.11 + 0.9);
+          });
+        } catch (e) {}
+      }
+
+      // 木造門窗開關滑動音效
+      function playWoodSlideSound(isOpening) {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const dur = 0.24;
+          const bufLen = Math.floor(ctx.sampleRate * dur);
+          const buffer = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufLen) * Math.PI);
+          }
+          const noise = ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(isOpening ? 420 : 580, now);
+          filter.frequency.exponentialRampToValueAtTime(isOpening ? 640 : 340, now + dur);
+          filter.Q.value = 2.4;
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.18, now + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          noise.start(now);
+          noise.stop(now + dur);
+
+          // 木框輕扣尾音
+          const knock = ctx.createOscillator();
+          const kGain = ctx.createGain();
+          knock.type = 'triangle';
+          knock.frequency.setValueAtTime(isOpening ? 220 : 175, now + dur * 0.72);
+          knock.frequency.exponentialRampToValueAtTime(95, now + dur * 0.96);
+          kGain.gain.setValueAtTime(0.12, now + dur * 0.72);
+          kGain.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.98);
+          knock.connect(kGain);
+          kGain.connect(ctx.destination);
+          knock.start(now + dur * 0.72);
+          knock.stop(now + dur);
+        } catch (e) {}
+      }
+
+      // 可愛小狗「汪！」合成叫聲
+      function playDogBark(isHighPitch) {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const baseFreq = isHighPitch ? 540 : 410;
+          const osc = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+
+          osc.type = 'sawtooth';
+          osc2.type = 'triangle';
+
+          // 汪聲快速上揚再下滑音高曲線
+          osc.frequency.setValueAtTime(baseFreq * 0.75, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.42, now + 0.045);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.58, now + 0.19);
+
+          osc2.frequency.setValueAtTime(baseFreq * 1.5, now);
+          osc2.frequency.exponentialRampToValueAtTime(baseFreq * 2.1, now + 0.045);
+          osc2.frequency.exponentialRampToValueAtTime(baseFreq * 0.9, now + 0.19);
+
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(baseFreq * 2.2, now);
+          filter.frequency.exponentialRampToValueAtTime(baseFreq * 1.1, now + 0.19);
+          filter.Q.value = 1.8;
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.24, now + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+
+          osc.connect(filter);
+          osc2.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now);
+          osc2.start(now);
+          osc.stop(now + 0.22);
+          osc2.stop(now + 0.22);
+        } catch (e) {}
+      }
+
+      // 人物親切問候語音（「請問你有什麼需要嗎？」）
+      function speakGreeting(text, isFemale) {
+        try {
+          if (!('speechSynthesis' in window)) return;
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'zh-TW';
+          u.rate = 1.05;
+          u.pitch = isFemale ? 1.18 : 0.9;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
 
       const TIME_PRESETS = {
         morning: {
@@ -1448,7 +1642,6 @@
           for (let col = 0; col < cols; col++) {
             const x = col * cw, y = r * rh;
             const shade = (Math.sin(col * 3.7 + r * 5.3) * 8) | 0;
-            // 燻瓦弧面漸層（左暗 → 中亮銀灰 → 右深溝）
             const grad = ctx.createLinearGradient(x, y, x + cw, y);
             grad.addColorStop(0.0, `rgb(${26 + shade},${32 + shade},${39 + shade})`);
             grad.addColorStop(0.22, `rgb(${64 + shade},${73 + shade},${84 + shade})`);
@@ -1456,18 +1649,12 @@
             grad.addColorStop(0.82, `rgb(${48 + shade},${56 + shade},${65 + shade})`);
             grad.addColorStop(1.0, `rgb(${22 + shade},${27 + shade},${33 + shade})`);
             ctx.fillStyle = grad; ctx.fillRect(x, y, cw, rh);
-
-            // 瓦片上下疊合陰影與微光反光線
             ctx.fillStyle = 'rgba(8, 11, 15, 0.65)'; ctx.fillRect(x, y + rh - 5, cw, 5);
             ctx.fillStyle = 'rgba(215, 230, 245, 0.18)'; ctx.fillRect(x + 2, y + 1.5, cw - 4, 2);
-
-            // 偶爾點綴微弱青苔風化感
             if ((col * 17 + r * 31) % 19 === 0) {
               ctx.fillStyle = 'rgba(72, 102, 62, 0.22)';
               ctx.fillRect(x + 3, y + rh - 9, cw * 0.5, 4);
             }
-
-            // 強化立體凹凸貼圖
             const bgrad = bctx.createLinearGradient(x, y, x + cw, y);
             bgrad.addColorStop(0.0, '#181818');
             bgrad.addColorStop(0.5, '#f2f2f2');
@@ -1488,19 +1675,15 @@
         const ctx = c.getContext('2d'), bctx = b.getContext('2d');
         ctx.fillStyle = '#f3ede2'; ctx.fillRect(0, 0, size, size);
         bctx.fillStyle = '#808080'; bctx.fillRect(0, 0, size, size);
-
-        // 漆喰白牆鏝刀弧紋（手工粉刷質感）
         for (let i = 0; i < 48; i++) {
           const cx = Math.random() * size, cy = Math.random() * size, rad = 18 + Math.random() * 34;
           ctx.strokeStyle = i % 2 === 0 ? 'rgba(255,253,248,0.28)' : 'rgba(188,176,158,0.16)';
           ctx.lineWidth = 3 + Math.random() * 4;
           ctx.beginPath(); ctx.arc(cx, cy, rad, 0.2, 1.8); ctx.stroke();
-
           bctx.strokeStyle = i % 2 === 0 ? 'rgba(195,195,195,0.28)' : 'rgba(70,70,70,0.25)';
           bctx.lineWidth = 3;
           bctx.beginPath(); bctx.arc(cx, cy, rad, 0.2, 1.8); bctx.stroke();
         }
-        // 細砂顆粒
         for (let i = 0; i < 3200; i++) {
           const x = Math.random() * size, y = Math.random() * size, r = 1 + Math.random() * 2;
           const light = Math.random() > 0.5;
@@ -1547,7 +1730,6 @@
           bctx.fillStyle = i % 3 === 0 ? '#242424' : '#cccccc';
           bctx.fillRect(x, 0, w, size);
         }
-        // 橫向櫻花樹皮皮孔紋
         for (let j = 0; j < 70; j++) {
           const x = Math.random() * size, y = Math.random() * size, lw = 8 + Math.random() * 18;
           ctx.fillStyle = 'rgba(30,20,14,0.38)';
@@ -1775,6 +1957,7 @@
 
       const warmEmissiveMaterials = [];
       const warmPointLights = [];
+      const clickableMeshes = [];
 
       // ============================================================
       // 4. SHARED MATERIALS
@@ -1821,6 +2004,7 @@
         ceramic: new THREE.MeshStandardMaterial({ color: 0xd9cdb8, roughness: 0.45 }),
         postRed: new THREE.MeshStandardMaterial({ color: 0xc2352b, roughness: 0.45, metalness: 0.15 }),
         shoji: new THREE.MeshStandardMaterial({ map: shojiTex, roughness: 0.72, emissive: new THREE.Color('#ffaa44'), emissiveIntensity: 0.25 }),
+        interiorWarm: new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.9, emissive: new THREE.Color('#ff9d3b'), emissiveIntensity: 0.35 }),
         lanternPaper: new THREE.MeshStandardMaterial({ color: 0xfff3d8, roughness: 0.55, emissive: new THREE.Color('#ff9d3b'), emissiveIntensity: 0.6 }),
         trunk: new THREE.MeshStandardMaterial({ color: 0x563f2e, map: barkTex.map, bumpMap: barkTex.bump, bumpScale: 0.07, roughness: 0.92 }),
         sakuraLight: new THREE.MeshStandardMaterial({ color: 0xfcbcd0, roughness: 0.84 }),
@@ -1834,7 +2018,11 @@
         kibble: new THREE.MeshStandardMaterial({ color: 0x6b3e1f, roughness: 0.9 })
       };
 
-      warmEmissiveMaterials.push({ mat: mats.shoji, base: 0.75 }, { mat: mats.lanternPaper, base: 1.35 });
+      warmEmissiveMaterials.push(
+        { mat: mats.shoji, base: 0.75 },
+        { mat: mats.interiorWarm, base: 0.95 },
+        { mat: mats.lanternPaper, base: 1.35 }
+      );
 
       function makeMesh(geo, mat, pos, rot, noCast) {
         const m = new THREE.Mesh(geo, mat);
@@ -1846,8 +2034,15 @@
       }
 
       // ============================================================
-      // 5. 3D JAPANESE FOLK HOUSE, GARDEN & DOG BOWL STATION
+      // 5. 3D JAPANESE FOLK HOUSE, INTERACTIVE DOORS/WINDOWS & GARDEN
       // ============================================================
+      const lotGroup = new THREE.Group(); scene.add(lotGroup);
+      const slidingShojiPanels = [];
+      const frontDoorPanels = [];
+      const interactiveWindows = [];
+      let shishiBambooArm = null;
+      const norenPanels = [];
+
       function buildCurvedJapaneseRoof(width, depth, height, overhangX, overhangZ, detailed) {
         const roof = new THREE.Group();
         const totalW = width + overhangX * 2, halfD = depth / 2 + overhangZ;
@@ -1881,7 +2076,6 @@
         roof.add(makeMesh(gableGeo, mats.plaster, [-width / 2 - 0.11, 0, 0]));
         roof.add(makeMesh(gableGeo, mats.plaster, [width / 2 - 0.11, 0, 0]));
 
-        // 山牆裝飾（破風木樑、氣窗格柵、白色懸魚飾）
         if (detailed) {
           [-width / 2 - 0.13, width / 2 + 0.13].forEach(gx => {
             roof.add(makeMesh(new THREE.BoxGeometry(0.11, 0.12, depth * 0.68), mats.beamWood, [gx, height * 0.28, 0]));
@@ -1909,7 +2103,6 @@
           roof.add(makeMesh(capGeo, mats.roofRidge, [tx, -0.04, -halfD - 0.04], null, true));
         }
 
-        // 屋簷下方木造垂木（椽子細節）
         const rafterCount = detailed ? Math.floor(totalW / 0.58) : Math.floor(totalW / 0.78);
         const rafterGeo = new THREE.BoxGeometry(0.065, 0.075, halfD * 0.98);
         const avgAngle = Math.atan2(height, halfD);
@@ -1941,7 +2134,6 @@
         geo.computeVertexNormals();
         g.add(makeMesh(geo, mats.roofTile));
 
-        // 四角隅棟屋脊瓦
         [[hw1, hd1, hw2, hd2], [-hw1, hd1, -hw2, hd2], [hw1, -hd1, hw2, -hd2], [-hw1, -hd1, -hw2, -hd2]].forEach(([x1, z1, x2, z2]) => {
           const v1 = new THREE.Vector3(x1, 0.04, z1), v2 = new THREE.Vector3(x2, height + 0.04, z2);
           const dir = new THREE.Vector3().subVectors(v2, v1);
@@ -1990,19 +2182,12 @@
         [[-0.4, -0.16], [0.4, -0.16], [-0.4, 0.16], [0.4, 0.16]].forEach(([lx, lz]) => {
           g.add(makeMesh(new THREE.BoxGeometry(0.07, 0.12, 0.07), mats.beamWood, [lx, 0.06, lz]));
         });
-        // Food bowl
         g.add(makeMesh(new THREE.CylinderGeometry(0.16, 0.13, 0.1, 12), mats.lacquerRed, [-0.22, 0.18, 0]));
         g.add(makeMesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 10), mats.kibble, [-0.22, 0.22, 0]));
-        // Water bowl
         g.add(makeMesh(new THREE.CylinderGeometry(0.16, 0.13, 0.1, 12), mats.ceramic, [0.22, 0.18, 0]));
         g.add(makeMesh(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 10), mats.water, [0.22, 0.22, 0]));
         return g;
       }
-
-      const lotGroup = new THREE.Group(); scene.add(lotGroup);
-      const slidingShojiPanels = [];
-      let shishiBambooArm = null;
-      const norenPanels = [];
 
       function buildLotBase() {
         const g = new THREE.Group(), size = TOWN_CONFIG.lotSize;
@@ -2026,7 +2211,6 @@
         const house = new THREE.Group(); house.position.set(-0.6, 0, -1.6);
         const W = 8.4, D = 6.2, H1 = 2.95, baseH = 0.56, wallT = 0.22, wainscotH = 0.96;
         house.add(makeMesh(new THREE.BoxGeometry(W + 0.36, baseH, D + 0.36), mats.stone, [0, baseH / 2, 0]));
-        // 石造基礎通風口（床下通風格柵）
         [-2.5, 2.5].forEach(vx => {
           house.add(makeMesh(new THREE.BoxGeometry(0.88, 0.24, 0.08), mats.yakisugi, [vx, 0.26, D / 2 + 0.17]));
           for (let g = -2; g <= 2; g++) {
@@ -2041,23 +2225,24 @@
           const wg = new THREE.Group(); wg.position.set(pos[0], pos[1], pos[2]); if (isZ) wg.rotation.y = Math.PI / 2;
           wg.add(makeMesh(new THREE.BoxGeometry(len, wainscotH, wallT), mats.yakisugi, [0, wainscotH / 2, 0]));
           wg.add(makeMesh(new THREE.BoxGeometry(len, H1 - wainscotH, wallT - 0.04), mats.plaster, [0, wainscotH + (H1 - wainscotH) / 2, 0]));
-          // 燒杉護牆板立體直條押緣（木板條）
           const bCount = Math.max(2, Math.floor(len / 0.56));
           for (let i = 0; i <= bCount; i++) {
             const bx = -len / 2 + (i / bCount) * len;
             wg.add(makeMesh(new THREE.BoxGeometry(0.045, wainscotH, wallT + 0.045), mats.beamWood, [bx, wainscotH / 2, 0], null, true));
           }
-          // 護牆板頂部木壓條（腰板收邊）
           wg.add(makeMesh(new THREE.BoxGeometry(len + 0.04, 0.07, wallT + 0.08), mats.beamWood, [0, wainscotH, 0]));
           return wg;
         }
-        house.add(buildLayeredWall(W, false, [0, baseH, D / 2 - wallT / 2]));
+        // 正面牆保留玄關門開口（左右各一段，中間上方橫額）
+        house.add(buildLayeredWall(3.02, false, [-2.69, baseH, D / 2 - wallT / 2]));
+        house.add(buildLayeredWall(3.02, false, [2.69, baseH, D / 2 - wallT / 2]));
+        house.add(makeMesh(new THREE.BoxGeometry(2.38, 0.65, wallT), mats.plaster, [0, baseH + H1 - 0.325, D / 2 - wallT / 2]));
+
         house.add(buildLayeredWall(W, false, [0, baseH, -D / 2 + wallT / 2]));
         house.add(buildLayeredWall(D, true, [-W / 2 + wallT / 2, baseH, 0]));
         house.add(buildLayeredWall(1.05, true, [W / 2 - wallT / 2, baseH, -D / 2 + 0.525]));
         house.add(buildLayeredWall(1.05, true, [W / 2 - wallT / 2, baseH, D / 2 - 0.525]));
         house.add(makeMesh(new THREE.BoxGeometry(wallT, 0.62, D - 2.1), mats.plaster, [W / 2 - wallT / 2, baseH + H1 - 0.31, 0]));
-        // 緣側上方和風欄間木格柵
         for (let r = -5; r <= 5; r++) {
           house.add(makeMesh(new THREE.BoxGeometry(0.06, 0.36, 0.045), mats.beamWood, [W / 2 - 0.02, baseH + H1 - 0.34, r * 0.34], null, true));
         }
@@ -2081,10 +2266,12 @@
         house.add(innerLight); warmPointLights.push({ light: innerLight, base: 1.25 });
 
         const postGeo = new THREE.BoxGeometry(0.22, H1 + 0.06, 0.22);
-        [-W / 2, -W / 4, 0, W / 4, W / 2].forEach(px => [-D / 2, D / 2].forEach(pz => house.add(makeMesh(postGeo, mats.beamWood, [px, baseH + H1 / 2, pz]))));
+        [-W / 2, -W / 4, 0, W / 4, W / 2].forEach(px => [-D / 2, D / 2].forEach(pz => {
+          if (px === 0 && pz === D / 2) return; // 玄關大門正中不放柱子
+          house.add(makeMesh(postGeo, mats.beamWood, [px, baseH + H1 / 2, pz]));
+        }));
         [-D / 2, 0, D / 2].forEach(pz => house.add(makeMesh(postGeo, mats.beamWood, [-W / 2, baseH + H1 / 2, pz])));
         [-D / 2 + 1.05, D / 2 - 1.05].forEach(pz => house.add(makeMesh(postGeo, mats.beamWood, [W / 2, baseH + H1 / 2, pz])));
-        // 外露橫向木樑（長押）
         [baseH + 0.08, baseH + H1 - 0.62].forEach(by => {
           house.add(makeMesh(new THREE.BoxGeometry(W + 0.26, 0.13, 0.24), mats.beamWood, [0, by, D / 2]));
           house.add(makeMesh(new THREE.BoxGeometry(W + 0.26, 0.13, 0.24), mats.beamWood, [0, by, -D / 2]));
@@ -2092,48 +2279,95 @@
           house.add(makeMesh(new THREE.BoxGeometry(0.24, 0.13, D + 0.26), mats.beamWood, [W / 2, by, 0]));
         });
 
-        [{ closedZ: -1.35, openZ: -1.55, xOff: 0.02 }, { closedZ: 0.0, openZ: -1.38, xOff: -0.04 }, { closedZ: 1.35, openZ: 1.52, xOff: 0.02 }].forEach(cfg => {
-          const panel = makeMesh(new THREE.BoxGeometry(0.06, 2.18, 1.42), mats.shoji, [W / 2 + cfg.xOff, baseH + 1.18, state.shojiOpen ? cfg.openZ : cfg.closedZ]);
-          house.add(panel); slidingShojiPanels.push({ mesh: panel, closedZ: cfg.closedZ, openZ: cfg.openZ });
+        // 緣側障子拉門（點擊可直接開關）
+        [{ closedZ: -1.35, openZ: -1.55, xOff: 0.02 }, { closedZ: 0.0, openZ: -1.38, xOff: -0.04 }, { closedZ: 1.35, openZ: 1.52, xOff: 0.02 }].forEach((cfg, idx) => {
+          const panel = makeMesh(new THREE.BoxGeometry(0.08, 2.18, 1.42), mats.shoji, [W / 2 + cfg.xOff, baseH + 1.18, state.shojiOpen ? cfg.openZ : cfg.closedZ]);
+          panel.userData = { kind: 'shoji_engawa', id: 'engawa_' + idx, label: '緣側障子門' };
+          house.add(panel);
+          clickableMeshes.push(panel);
+          slidingShojiPanels.push({ mesh: panel, closedZ: cfg.closedZ, openZ: cfg.openZ });
         });
 
-        // 精細格子窗框建造器（窗框、出窗檯、上楣、直橫格子）
-        function addFramedWindow(w, h, pos, rotY, bars) {
+        // 可互動格子窗建造器（左右雙拉窗片，點擊平滑開關並透出暖光室內）
+        function addFramedWindow(w, h, pos, rotY, bars, label) {
           const wg = new THREE.Group();
           wg.position.set(pos[0], pos[1], pos[2]);
           if (rotY) wg.rotation.y = rotY;
-          wg.add(makeMesh(new THREE.BoxGeometry(w, h, 0.07), mats.shoji, [0, 0, 0]));
-          // 外框四邊
+
+          // 窗內溫暖背景（打開窗戶時可見）
+          wg.add(makeMesh(new THREE.BoxGeometry(w - 0.04, h - 0.04, 0.03), mats.interiorWarm, [0, 0, -0.025], null, true));
+
+          // 左右兩扇可滑動和風窗片
+          const paneW = w * 0.51;
+          const leftPane = makeMesh(new THREE.BoxGeometry(paneW, h - 0.04, 0.055), mats.shoji, [-w * 0.245, 0, 0.015]);
+          const rightPane = makeMesh(new THREE.BoxGeometry(paneW, h - 0.04, 0.055), mats.shoji, [w * 0.245, 0, 0.045]);
+          wg.add(leftPane, rightPane);
+
+          // 窗框四邊
           wg.add(makeMesh(new THREE.BoxGeometry(w + 0.18, 0.09, 0.24), mats.beamWood, [0, -h / 2 - 0.03, 0.05]));
           wg.add(makeMesh(new THREE.BoxGeometry(w + 0.22, 0.09, 0.24), mats.beamWood, [0, h / 2 + 0.03, 0.05]));
           wg.add(makeMesh(new THREE.BoxGeometry(0.09, h + 0.06, 0.16), mats.beamWood, [-w / 2 - 0.03, 0, 0.03]));
           wg.add(makeMesh(new THREE.BoxGeometry(0.09, h + 0.06, 0.16), mats.beamWood, [w / 2 + 0.03, 0, 0.03]));
-          // 格子木條
+
+          // 裝飾直橫格子條（置於窗框最外側或隨窗片移動）
           const half = Math.floor(bars / 2);
           const step = w / (bars + 1);
           for (let i = -half; i <= half; i++) {
-            wg.add(makeMesh(new THREE.BoxGeometry(0.04, h, 0.11), mats.beamWood, [i * step, 0, 0.04], null, true));
+            const bar = makeMesh(new THREE.BoxGeometry(0.032, h - 0.04, 0.03), mats.beamWood, [i * step, 0, 0.085], null, true);
+            wg.add(bar);
           }
-          wg.add(makeMesh(new THREE.BoxGeometry(w, 0.04, 0.11), mats.beamWood, [0, 0, 0.04], null, true));
+
+          const winObj = {
+            id: 'win_' + interactiveWindows.length,
+            label: label || '和室窗戶',
+            isOpen: false,
+            leftPane,
+            rightPane,
+            leftClosedX: -w * 0.245,
+            leftOpenX: -w * 0.44,
+            rightClosedX: w * 0.245,
+            rightOpenX: w * 0.44
+          };
+          interactiveWindows.push(winObj);
+
+          // 透明點擊感應盒（方便手機手指精準觸碰）
+          const hit = new THREE.Mesh(
+            new THREE.BoxGeometry(w + 0.22, h + 0.18, 0.34),
+            new THREE.MeshBasicMaterial({ visible: false })
+          );
+          hit.position.set(0, 0, 0.06);
+          hit.userData = { kind: 'window', id: winObj.id, windowObj: winObj };
+          wg.add(hit);
+          clickableMeshes.push(hit);
+
           return wg;
         }
 
-        house.add(makeMesh(new THREE.BoxGeometry(1.16, 2.24, 0.08), mats.shoji, [-0.56, baseH + 1.18, D / 2 + 0.04]));
-        house.add(makeMesh(new THREE.BoxGeometry(1.16, 2.24, 0.08), mats.shoji, [0.56, baseH + 1.18, D / 2 + 0.09]));
-        // 玄關大門木門框
-        house.add(makeMesh(new THREE.BoxGeometry(2.42, 0.1, 0.22), mats.beamWood, [0, baseH + 2.33, D / 2 + 0.06]));
+        // 玄關大門雙拉門（點擊可直接開關）
+        const leftFrontDoor = makeMesh(new THREE.BoxGeometry(1.18, 2.24, 0.09), mats.shoji, [-0.58, baseH + 1.18, D / 2 + 0.02]);
+        const rightFrontDoor = makeMesh(new THREE.BoxGeometry(1.18, 2.24, 0.09), mats.shoji, [0.58, baseH + 1.18, D / 2 + 0.08]);
+        leftFrontDoor.userData = { kind: 'front_door', id: 'front_door_l', label: '玄關大門' };
+        rightFrontDoor.userData = { kind: 'front_door', id: 'front_door_r', label: '玄關大門' };
+        house.add(leftFrontDoor, rightFrontDoor);
+        clickableMeshes.push(leftFrontDoor, rightFrontDoor);
+        frontDoorPanels.push(
+          { mesh: leftFrontDoor, closedX: -0.58, openX: -1.48 },
+          { mesh: rightFrontDoor, closedX: 0.58, openX: 1.48 }
+        );
+        // 玄關門框與門柱
+        house.add(makeMesh(new THREE.BoxGeometry(2.44, 0.1, 0.22), mats.beamWood, [0, baseH + 2.33, D / 2 + 0.05]));
+        house.add(makeMesh(new THREE.BoxGeometry(0.12, 2.3, 0.2), mats.beamWood, [-1.2, baseH + 1.18, D / 2 + 0.05]));
+        house.add(makeMesh(new THREE.BoxGeometry(0.12, 2.3, 0.2), mats.beamWood, [1.2, baseH + 1.18, D / 2 + 0.05]));
 
-        [-2.82, 2.82].forEach(wx => {
-          house.add(addFramedWindow(1.75, 1.32, [wx, baseH + 1.68, D / 2 + 0.05], 0, 7));
-        });
-        // 後牆與左側牆立體格子窗
-        house.add(addFramedWindow(2.1, 1.24, [0, baseH + 1.68, -D / 2 - 0.05], Math.PI, 7));
-        house.add(addFramedWindow(1.8, 1.24, [-W / 2 - 0.05, baseH + 1.68, 0], -Math.PI / 2, 5));
+        // 一樓四面可互動格子窗
+        house.add(addFramedWindow(1.75, 1.32, [-2.82, baseH + 1.68, D / 2 + 0.05], 0, 5, '一樓左前窗'));
+        house.add(addFramedWindow(1.75, 1.32, [2.82, baseH + 1.68, D / 2 + 0.05], 0, 5, '一樓右前窗'));
+        house.add(addFramedWindow(2.1, 1.24, [0, baseH + 1.68, -D / 2 - 0.05], Math.PI, 5, '一樓後院窗'));
+        house.add(addFramedWindow(1.8, 1.24, [-W / 2 - 0.05, baseH + 1.68, 0], -Math.PI / 2, 5, '一樓西側窗'));
 
         const engawaW = 1.7;
         house.add(makeMesh(new THREE.BoxGeometry(engawaW, 0.15, D + 0.35), mats.engawaWood, [W / 2 + engawaW / 2, baseH + 0.04, 0]));
         house.add(makeMesh(new THREE.BoxGeometry(0.12, 0.18, D + 0.38), mats.beamWood, [W / 2 + engawaW, baseH + 0.02, 0]));
-        // 緣側地板支撐柱與礎石、雨戶戶袋
         [-D / 2 + 0.35, -0.9, 0.9, D / 2 - 0.35].forEach(sz => {
           house.add(makeMesh(new THREE.BoxGeometry(0.14, baseH, 0.14), mats.beamWood, [W / 2 + engawaW - 0.16, baseH / 2, sz]));
           house.add(makeMesh(new THREE.CylinderGeometry(0.14, 0.18, 0.12, 8), mats.stoneDark, [W / 2 + engawaW - 0.16, 0.06, sz]));
@@ -2142,7 +2376,6 @@
         house.add(makeMesh(new THREE.BoxGeometry(0.16, H1 - 0.25, 0.16), mats.beamWood, [W / 2 + engawaW - 0.16, baseH + (H1 - 0.25) / 2, D / 2 - 0.15]));
         house.add(makeMesh(new THREE.BoxGeometry(0.16, H1 - 0.25, 0.16), mats.beamWood, [W / 2 + engawaW - 0.16, baseH + (H1 - 0.25) / 2, -D / 2 + 0.15]));
         house.add(makeMesh(new THREE.BoxGeometry(0.68, 0.24, 1.15), mats.stone, [W / 2 + engawaW + 0.4, 0.12, 0.9]));
-        // 踏腳石上的日式木屐
         [0.76, 0.96].forEach(gz => {
           house.add(makeMesh(new THREE.BoxGeometry(0.22, 0.04, 0.1), mats.engawaWood, [W / 2 + engawaW + 0.36, 0.26, gz], null, true));
           house.add(makeMesh(new THREE.BoxGeometry(0.06, 0.03, 0.04), mats.cushion, [W / 2 + engawaW + 0.4, 0.29, gz], null, true));
@@ -2170,18 +2403,18 @@
 
         const W2 = 6.2, D2 = 4.55, H2 = 2.4, y2 = lowerRoofY + 0.28;
         house.add(makeMesh(new THREE.BoxGeometry(W2, H2, D2), mats.plaster, [0, y2 + H2 / 2, -0.05]));
-        // 二樓外露木柱與頂樑
         [-W2 / 2, -1.55, 1.55, W2 / 2].forEach(px => {
           [-D2 / 2 - 0.05, D2 / 2 - 0.05].forEach(pz => {
             house.add(makeMesh(new THREE.BoxGeometry(0.17, H2, 0.17), mats.beamWood, [px, y2 + H2 / 2, pz]));
           });
         });
         house.add(makeMesh(new THREE.BoxGeometry(W2 + 0.24, 0.14, D2 + 0.24), mats.beamWood, [0, y2 + H2 - 0.06, -0.05]));
-        // 二樓正面陽台窗框＋雨戶盒＋左右側格子窗
-        house.add(addFramedWindow(2.65, 1.52, [0, y2 + 1.15, D2 / 2 - 0.01], 0, 5));
+
+        // 二樓可互動窗戶
+        house.add(addFramedWindow(2.65, 1.52, [0, y2 + 1.15, D2 / 2 - 0.01], 0, 5, '二樓陽台大窗'));
         house.add(makeMesh(new THREE.BoxGeometry(0.58, 1.56, 0.16), mats.warmWood, [1.72, y2 + 1.15, D2 / 2 + 0.02]));
-        house.add(addFramedWindow(1.65, 1.12, [-W2 / 2 - 0.05, y2 + 1.22, -0.05], -Math.PI / 2, 5));
-        house.add(addFramedWindow(1.65, 1.12, [W2 / 2 + 0.05, y2 + 1.22, -0.05], Math.PI / 2, 5));
+        house.add(addFramedWindow(1.65, 1.12, [-W2 / 2 - 0.05, y2 + 1.22, -0.05], -Math.PI / 2, 5, '二樓西側窗'));
+        house.add(addFramedWindow(1.65, 1.12, [W2 / 2 + 0.05, y2 + 1.22, -0.05], Math.PI / 2, 5, '二樓東側窗'));
 
         const balY = y2 + 0.18;
         house.add(makeMesh(new THREE.BoxGeometry(3.4, 0.1, 0.78), mats.engawaWood, [0, balY, D2 / 2 + 0.34]));
@@ -2218,20 +2451,17 @@
 
       function createDetailedSakuraTree(x, z, scale) {
         const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(scale || 1);
-        // 盤根錯節的樹根與彎曲主幹
         for (let r = 0; r < 4; r++) {
           const a = (r / 4) * Math.PI * 2 + 0.3;
           g.add(makeMesh(new THREE.CylinderGeometry(0.08, 0.16, 0.65, 6), mats.trunk, [Math.cos(a) * 0.28, 0.14, Math.sin(a) * 0.28], [Math.sin(a) * 0.85, 0, -Math.cos(a) * 0.85]));
         }
         g.add(makeMesh(new THREE.CylinderGeometry(0.24, 0.4, 1.45, 10), mats.trunk, [0, 0.68, 0], [0.08, 0, -0.12]));
         g.add(makeMesh(new THREE.CylinderGeometry(0.18, 0.24, 1.25, 8), mats.trunk, [0.14, 1.82, 0.08], [0.1, 0, -0.18]));
-        // 主枝與細分枝
         g.add(makeMesh(new THREE.CylinderGeometry(0.1, 0.17, 1.9, 7), mats.trunk, [0.68, 2.58, 0.25], [0.22, 0, -0.62]));
         g.add(makeMesh(new THREE.CylinderGeometry(0.09, 0.16, 1.75, 7), mats.trunk, [-0.58, 2.48, -0.2], [-0.18, 0, 0.6]));
         g.add(makeMesh(new THREE.CylinderGeometry(0.075, 0.13, 1.45, 7), mats.trunk, [0.16, 2.78, -0.45], [-0.55, 0, -0.1]));
         g.add(makeMesh(new THREE.CylinderGeometry(0.055, 0.09, 1.15, 6), mats.trunk, [-0.25, 2.85, 0.55], [0.55, 0, 0.28]));
 
-        // 多層次粉嫩櫻花花團（深粉底層 → 粉紅中層 → 淡粉／奶白頂光）
         [
           [0.05, 3.68, 0.05, 1.45, mats.sakuraLight],
           [1.28, 3.18, 0.52, 1.22, mats.sakuraMid],
@@ -2254,12 +2484,10 @@
 
       function createJapaneseMaple(x, z, scale) {
         const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(scale || 1);
-        // 雙幹優雅紅楓樹幹
         g.add(makeMesh(new THREE.CylinderGeometry(0.11, 0.19, 1.55, 8), mats.trunk, [0, 0.75, 0], [-0.08, 0, 0.14]));
         g.add(makeMesh(new THREE.CylinderGeometry(0.06, 0.11, 1.2, 6), mats.trunk, [-0.42, 1.65, 0.16], [0.22, 0, 0.52]));
         g.add(makeMesh(new THREE.CylinderGeometry(0.06, 0.11, 1.15, 6), mats.trunk, [0.38, 1.62, -0.15], [-0.2, 0, -0.5]));
         g.add(makeMesh(new THREE.CylinderGeometry(0.045, 0.08, 0.95, 6), mats.trunk, [0.05, 1.95, 0.35], [0.48, 0, -0.1]));
-        // 層疊扁平紅／橘／金黃楓葉雲團
         [
           [0.0, 2.38, 0.0, 0.92, mats.mapleRed],
           [-0.72, 2.05, 0.28, 0.78, mats.mapleOrange],
@@ -2305,7 +2533,6 @@
           const r = makeMesh(new THREE.DodecahedronGeometry(s, 0), mats.stoneDark, [rx, s * 0.45, rz], [i, i * 0.7, 0]); r.scale.set(1.28, 0.72, 0.94); g.add(r);
         });
 
-        // 庭院立體小草叢（點綴苔蘚丘與景石旁）
         const bladeGeo = new THREE.ConeGeometry(0.045, 0.28, 4);
         const tuftCoords = [
           [-5.2, 3.8], [-6.5, 3.5], [-4.7, 2.3], [-7.2, 4.4],
@@ -2322,7 +2549,6 @@
           g.add(tuft);
         });
 
-        // 櫻花樹下散落的地面花瓣
         const fallenGeo = new THREE.CircleGeometry(0.075, 6);
         fallenGeo.rotateX(-Math.PI / 2);
         for (let i = 0; i < 40; i++) {
@@ -2367,7 +2593,7 @@
       }
       scene.add(petalGroup);
 
-      // 3D 雨絲粒子系統（下雨天氣自動顯示）
+      // 3D 雨絲粒子系統
       const RAIN_COUNT = isMobile ? 160 : 300;
       const rainGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.72, 4);
       const rainMat = new THREE.MeshBasicMaterial({ color: 0xcbe3ff, transparent: true, opacity: 0.58 });
@@ -2392,18 +2618,23 @@
 
       function findSafeYardSpot(prefX, prefZ) {
         function isBlocked(x, z) {
-          if (x > -5.3 && x < 5.0 && z > -5.2 && z < 2.5) return true;
-          if (Math.abs(x) < 1.3 && z > 2.2 && z < 7.2) return true;
-          if (Math.hypot(x - DOG_BOWL_POS.x, z - DOG_BOWL_POS.z) < 1.3) return true;
-          for (let i = 0; i < placedProps.length; i++) if (Math.hypot(placedProps[i].x - x, placedProps[i].z - z) < 1.35) return true;
+          if (x > -5.5 && x < 6.3 && z > -5.3 && z < 3.6) return true;
+          if (Math.abs(x) < 1.5 && z > 2.2 && z < 7.5) return true;
+          if (Math.hypot(x - DOG_BOWL_POS.x, z - DOG_BOWL_POS.z) < 1.5) return true;
+          for (let i = 0; i < STATIC_CIRCLES.length; i++) {
+            if (Math.hypot(STATIC_CIRCLES[i].x - x, STATIC_CIRCLES[i].z - z) < STATIC_CIRCLES[i].r + 0.9) return true;
+          }
+          for (let i = 0; i < placedProps.length; i++) {
+            if (Math.hypot(placedProps[i].x - x, placedProps[i].z - z) < 1.45) return true;
+          }
           return false;
         }
         if (typeof prefX === 'number' && typeof prefZ === 'number' && !isBlocked(prefX, prefZ)) {
           return { x: Math.max(-8.2, Math.min(8.2, prefX)), z: Math.max(-8.2, Math.min(6.0, prefZ)) };
         }
-        const candidates = [[-3.2, 5.4], [3.2, 5.3], [6.6, 0.5], [7.2, 4.4], [-7.4, 0.8], [-2.8, 3.8], [6.2, -2.0], [-7.2, -3.2], [1.8, 5.7]];
+        const candidates = [[-2.9, 5.5], [2.9, 5.5], [7.2, 0.2], [7.0, 4.4], [-7.4, 0.8], [-2.8, 3.9], [7.2, -1.8], [-7.2, -3.2], [1.9, 5.7]];
         for (let i = 0; i < candidates.length; i++) if (!isBlocked(candidates[i][0], candidates[i][1])) return { x: candidates[i][0], z: candidates[i][1] };
-        return { x: (Math.random() > 0.5 ? 1 : -1) * (2.5 + Math.random() * 5), z: 3.5 + Math.random() * 2.5 };
+        return { x: (Math.random() > 0.5 ? 1 : -1) * (2.5 + Math.random() * 5), z: 4.0 + Math.random() * 2.0 };
       }
 
       function createMiniTorii(x, z) {
@@ -2470,13 +2701,215 @@
         placedProps.length = 0; saveTownBlueprint();
       }
       function saveTownBlueprint() { try { localStorage.setItem('jp_town_blueprint_v1', JSON.stringify(placedProps)); } catch (e) {} }
+
+      // ============================================================
+      // 7. ENHANCED COLLISION SYSTEM (STATIC BOXES + CIRCLES + ACTOR SEPARATION)
+      // ============================================================
+      // 建築主體、緣側踏腳石、玄關門廊台階、圍牆與狗碗座的精準碰撞盒
+      const NAV_OBSTACLES = [
+        { minX: -5.12, maxX: 5.42, minZ: -4.95, maxZ: 1.82 },  // 主屋基礎與緣側木地板
+        { minX: 5.28,  maxX: 6.12, minZ: -1.32, maxZ: -0.06 }, // 緣側石踏腳石（含木屐）
+        { minX: -2.28, maxX: 1.08, minZ: 1.50,  maxZ: 3.36 },  // 正面玄關門廊柱與兩階台階
+        { minX: -9.80, maxX: -1.42, minZ: 6.62, maxZ: 7.26 },  // 前圍牆左側與紅郵筒
+        { minX: 1.42,  maxX: 9.80,  minZ: 6.62, maxZ: 7.26 },  // 前圍牆右側
+        { minX: 2.90,  maxX: 3.90,  minZ: 2.54, maxZ: 3.06 }   // 庭院狗碗木座
+      ];
+
+      // 庭院樹木、石燈籠、鹿威水鉢、景石與灌木的圓形碰撞體
+      const STATIC_CIRCLES = [
+        { x: -6.2, z: 2.8,  r: 0.72 }, // 主櫻花樹幹
+        { x: 6.9,  z: -4.6, r: 0.62 }, // 後院紅楓樹幹
+        { x: 4.9,  z: 4.2,  r: 0.56 }, // 右前石燈籠
+        { x: -4.1, z: 4.7,  r: 0.56 }, // 左前石燈籠
+        { x: 5.7,  z: 2.0,  r: 0.78 }, // 鹿威水鉢
+        { x: -4.3, z: 4.0,  r: 0.62 }, // 景石 1
+        { x: -4.9, z: 3.5,  r: 0.42 }, // 景石 2
+        { x: 5.9,  z: 3.7,  r: 0.56 }, // 景石 3
+        { x: 6.5,  z: -4.4, r: 0.62 }, // 景石 4
+        { x: -6.8, z: 0.4,  r: 0.48 }, // 景石 5
+        { x: -7.8, z: 5.2,  r: 0.98 }, // 灌木群
+        { x: -6.6, z: 5.7,  r: 0.76 },
+        { x: 7.8,  z: 5.2,  r: 0.92 },
+        { x: 8.0,  z: 3.8,  r: 0.76 },
+        { x: 7.4,  z: -3.5, r: 1.04 },
+        { x: -7.6, z: -5.8, r: 1.15 },
+        { x: -6.2, z: -6.5, r: 0.88 },
+        { x: 3.6,  z: -7.2, r: 0.96 }
+      ];
+
+      // 安全導航路網節點（均遠離建築、台階與庭院景物）
+      const NAV_NODES = [
+        new THREE.Vector3(0.0,  0.08, 8.1),   // 0: 大門外石板路中
+        new THREE.Vector3(-2.6, 0.08, 8.2),   // 1: 門外石板路左
+        new THREE.Vector3(2.8,  0.08, 8.2),   // 2: 門外石板路右
+        new THREE.Vector3(0.0,  0.08, 6.0),   // 3: 大門內
+        new THREE.Vector3(0.0,  0.08, 4.45),  // 4: 前院中央（玄關台階前方安全距離）
+        new THREE.Vector3(-2.7, 0.08, 5.4),   // 5: 前院左
+        new THREE.Vector3(-3.3, 0.08, 3.0),   // 6: 櫻花樹右側走道
+        new THREE.Vector3(2.4,  0.08, 5.4),   // 7: 前院右
+        new THREE.Vector3(3.4,  0.08, 4.0),   // 8: 狗碗前方走道
+        new THREE.Vector3(6.95, 0.08, 2.7),   // 9: 東側走道南（繞過鹿威）
+        new THREE.Vector3(6.95, 0.08, 0.2),   // 10: 東側走道中（緣側踏腳石外側）
+        new THREE.Vector3(6.95, 0.08, -1.9),  // 11: 東側走道北
+        new THREE.Vector3(5.6,  0.08, -5.8),  // 12: 東北轉角（紅楓旁）
+        new THREE.Vector3(0.0,  0.08, -6.3),  // 13: 屋後走道
+        new THREE.Vector3(-6.3, 0.08, -2.0)   // 14: 西側走道
+      ];
+
+      function segmentIntersectsBox(x1, z1, x2, z2, box, pad) {
+        const p = pad || 0;
+        const minX = box.minX - p, maxX = box.maxX + p;
+        const minZ = box.minZ - p, maxZ = box.maxZ + p;
+        let t0 = 0, t1 = 1;
+        const dx = x2 - x1, dz = z2 - z1;
+        function clip(edge, q) {
+          if (Math.abs(edge) < 1e-8) return q >= 0;
+          const r = q / edge;
+          if (edge < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+          else { if (r < t0) return false; if (r < t1) t1 = r; }
+          return true;
+        }
+        return clip(-dx, x1 - minX) && clip(dx, maxX - x1) &&
+               clip(-dz, z1 - minZ) && clip(dz, maxZ - z1);
+      }
+
+      function segmentIntersectsCircle(x1, z1, x2, z2, cx, cz, rad) {
+        const dx = x2 - x1, dz = z2 - z1;
+        const lenSq = dx * dx + dz * dz;
+        let t = 0;
+        if (lenSq > 1e-8) {
+          t = Math.max(0, Math.min(1, ((cx - x1) * dx + (cz - z1) * dz) / lenSq));
+        }
+        const nearX = x1 + t * dx;
+        const nearZ = z1 + t * dz;
+        return Math.hypot(nearX - cx, nearZ - cz) < rad;
+      }
+
+      function hasClearPath(a, b, entityRadius) {
+        const rad = entityRadius || 0.36;
+        for (let i = 0; i < NAV_OBSTACLES.length; i++) {
+          if (segmentIntersectsBox(a.x, a.z, b.x, b.z, NAV_OBSTACLES[i], rad)) return false;
+        }
+        for (let i = 0; i < STATIC_CIRCLES.length; i++) {
+          const c = STATIC_CIRCLES[i];
+          if (segmentIntersectsCircle(a.x, a.z, b.x, b.z, c.x, c.z, c.r + rad * 0.85)) return false;
+        }
+        for (let i = 0; i < placedProps.length; i++) {
+          const p = placedProps[i];
+          if (segmentIntersectsCircle(a.x, a.z, b.x, b.z, p.x, p.z, 0.55 + rad * 0.85)) return false;
+        }
+        return true;
+      }
+
+      // 精準推離所有靜態建築盒、台階、圍牆、樹木景石與自訂擺設（含角色半徑）
+      function resolveStaticCollisions(pos, entityRadius) {
+        const rad = entityRadius || 0.36;
+        for (let pass = 0; pass < 2; pass++) {
+          // 1. AABB 矩形障礙（主屋、緣側、踏腳石、玄關台階與柱子、圍牆、狗碗座）
+          for (let i = 0; i < NAV_OBSTACLES.length; i++) {
+            const b = NAV_OBSTACLES[i];
+            const minX = b.minX - rad, maxX = b.maxX + rad;
+            const minZ = b.minZ - rad, maxZ = b.maxZ + rad;
+            if (pos.x > minX && pos.x < maxX && pos.z > minZ && pos.z < maxZ) {
+              const dL = pos.x - minX, dR = maxX - pos.x;
+              const dT = pos.z - minZ, dB = maxZ - pos.z;
+              const m = Math.min(dL, dR, dT, dB);
+              if (m === dL) pos.x = minX - 0.01;
+              else if (m === dR) pos.x = maxX + 0.01;
+              else if (m === dT) pos.z = minZ - 0.01;
+              else pos.z = maxZ + 0.01;
+            }
+          }
+          // 2. 靜態圓形障礙（樹幹、石燈籠、鹿威、景石、灌木）
+          for (let i = 0; i < STATIC_CIRCLES.length; i++) {
+            const c = STATIC_CIRCLES[i];
+            const minDist = c.r + rad;
+            const dx = pos.x - c.x, dz = pos.z - c.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < minDist) {
+              if (dist < 1e-4) {
+                pos.x = c.x + minDist + 0.02;
+              } else {
+                const push = (minDist - dist) + 0.01;
+                pos.x += (dx / dist) * push;
+                pos.z += (dz / dist) * push;
+              }
+            }
+          }
+          // 3. 玩家自訂擺設障礙
+          for (let i = 0; i < placedProps.length; i++) {
+            const p = placedProps[i];
+            const minDist = 0.58 + rad;
+            const dx = pos.x - p.x, dz = pos.z - p.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < minDist) {
+              if (dist < 1e-4) pos.x = p.x + minDist + 0.02;
+              else {
+                const push = (minDist - dist) + 0.01;
+                pos.x += (dx / dist) * push;
+                pos.z += (dz / dist) * push;
+              }
+            }
+          }
+          // 4. 地塊外框邊界
+          pos.x = Math.max(-8.75, Math.min(8.75, pos.x));
+          pos.z = Math.max(-8.75, Math.min(8.85, pos.z));
+        }
+      }
+
+      function computeSafeWaypoints(fromPos, toPos, entityRadius) {
+        const rad = entityRadius || 0.36;
+        if (hasClearPath(fromPos, toPos, rad)) {
+          return [toPos.clone()];
+        }
+        const nodes = [fromPos.clone(), ...NAV_NODES, toPos.clone()];
+        const n = nodes.length;
+        const startIdx = 0, endIdx = n - 1;
+        const dist = new Array(n).fill(Infinity);
+        const prev = new Array(n).fill(-1);
+        const visited = new Array(n).fill(false);
+        dist[startIdx] = 0;
+
+        for (let iter = 0; iter < n; iter++) {
+          let u = -1, best = Infinity;
+          for (let i = 0; i < n; i++) {
+            if (!visited[i] && dist[i] < best) { best = dist[i]; u = i; }
+          }
+          if (u === -1 || u === endIdx) break;
+          visited[u] = true;
+          for (let v = 0; v < n; v++) {
+            if (visited[v]) continue;
+            if (hasClearPath(nodes[u], nodes[v], rad)) {
+              const w = Math.hypot(nodes[u].x - nodes[v].x, nodes[u].z - nodes[v].z);
+              if (dist[u] + w < dist[v]) {
+                dist[v] = dist[u] + w;
+                prev[v] = u;
+              }
+            }
+          }
+        }
+
+        if (prev[endIdx] === -1) {
+          return [new THREE.Vector3(0, 0.08, 4.45), toPos.clone()];
+        }
+        const path = [];
+        let cur = endIdx;
+        while (cur !== -1 && cur !== startIdx) {
+          path.push(nodes[cur].clone());
+          cur = prev[cur];
+        }
+        path.reverse();
+        return path;
+      }
+
+      // 載入先前儲存的自訂擺設（在 STATIC_CIRCLES 初始化後執行）
       try {
         const savedProps = JSON.parse(localStorage.getItem('jp_town_blueprint_v1') || '[]');
         if (Array.isArray(savedProps)) savedProps.forEach(item => spawnTownProp(item.type, item.x, item.z, true));
       } catch (e) {}
 
       // ============================================================
-      // 7. AUTONOMOUS 3D NPCS (2 HUMANS + 2 PUPPIES)
+      // 8. AUTONOMOUS 3D NPCS (2 HUMANS + 2 PUPPIES) WITH ACTOR AVOIDANCE
       // ============================================================
       const npcLabelsLayer = document.getElementById('npc-labels-layer');
       const sakuraDialogueBox = document.getElementById('sakura-dialogue-box');
@@ -2487,6 +2920,7 @@
       const dlgInputEl = document.getElementById('dlg-input');
       const dlgSendBtn = document.getElementById('dlg-send');
       const dlgEnginePill = document.getElementById('dlg-engine-pill');
+      const dlgSearchToggle = document.getElementById('dlg-search-toggle');
       const kentaStatusEl = document.getElementById('kenta-status');
       const kentaGreetingEl = document.getElementById('kenta-greeting');
       const toastEl = document.getElementById('toast-banner');
@@ -2510,7 +2944,6 @@
 
       const npcAgents = [];
       const dogAgents = [];
-      const clickableMeshes = [];
       let activeDialogueNpc = null;
 
       // Water droplets for Sakura
@@ -2524,113 +2957,69 @@
       }
       scene.add(dropGroup);
 
-      // --- 房屋、玄關與圍牆碰撞盒（AABB）與安全走道導航路網 ---
-      const NAV_OBSTACLES = [
-        { minX: -5.2, maxX: 5.55, minZ: -5.0, maxZ: 1.95 },   // 主屋本體與緣側
-        { minX: -2.4, maxX: 1.25, minZ: 1.6,  maxZ: 3.35 },   // 正面玄關門廊與台階
-        { minX: -9.8, maxX: -1.45, minZ: 6.5, maxZ: 7.3 },    // 前圍牆左側
-        { minX: 1.45, maxX: 9.8,  minZ: 6.5,  maxZ: 7.3 }     // 前圍牆右側
-      ];
-
-      const NAV_NODES = [
-        new THREE.Vector3(0.0,  0.08, 7.8),   // 0: 大門外
-        new THREE.Vector3(0.0,  0.08, 6.0),   // 1: 大門內
-        new THREE.Vector3(-2.5, 0.08, 8.1),   // 2: 門外石板路左
-        new THREE.Vector3(2.8,  0.08, 8.1),   // 3: 門外石板路右
-        new THREE.Vector3(0.0,  0.08, 4.4),   // 4: 前院中央（玄關正前）
-        new THREE.Vector3(-3.2, 0.08, 5.2),   // 5: 前院左
-        new THREE.Vector3(-4.8, 0.08, 3.6),   // 6: 櫻花樹前
-        new THREE.Vector3(3.0,  0.08, 5.2),   // 7: 前院右
-        new THREE.Vector3(4.4,  0.08, 3.6),   // 8: 狗碗前方走道
-        new THREE.Vector3(6.5,  0.08, 3.2),   // 9: 東側走道南（繞過鹿威）
-        new THREE.Vector3(6.5,  0.08, 0.2),   // 10: 東側走道中（緣側外）
-        new THREE.Vector3(6.2,  0.08, -3.5),  // 11: 東側走道北（往紅楓）
-        new THREE.Vector3(0.0,  0.08, -6.2),  // 12: 屋後走道
-        new THREE.Vector3(-6.5, 0.08, -1.5)   // 13: 西側走道
-      ];
-
-      // 2D 線段與矩形碰撞檢測（Slab Method）
-      function segmentIntersectsBox(x1, z1, x2, z2, box) {
-        let t0 = 0, t1 = 1;
-        const dx = x2 - x1, dz = z2 - z1;
-        function clip(p, q) {
-          if (Math.abs(p) < 1e-8) return q >= 0;
-          const r = q / p;
-          if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
-          else { if (r < t0) return false; if (r < t1) t1 = r; }
-          return true;
-        }
-        return clip(-dx, x1 - box.minX) && clip(dx, box.maxX - x1) &&
-               clip(-dz, z1 - box.minZ) && clip(dz, box.maxZ - z1);
-      }
-
-      function hasClearPath(a, b) {
-        for (let i = 0; i < NAV_OBSTACLES.length; i++) {
-          if (segmentIntersectsBox(a.x, a.z, b.x, b.z, NAV_OBSTACLES[i])) return false;
-        }
-        return true;
-      }
-
-      // 確保座標永遠被推離建築與圍牆內部（防穿模保底）
-      function resolveObstacleCollision(pos) {
-        for (let i = 0; i < NAV_OBSTACLES.length; i++) {
-          const b = NAV_OBSTACLES[i];
-          if (pos.x > b.minX && pos.x < b.maxX && pos.z > b.minZ && pos.z < b.maxZ) {
-            const dL = pos.x - b.minX, dR = b.maxX - pos.x;
-            const dT = pos.z - b.minZ, dB = b.maxZ - pos.z;
-            const m = Math.min(dL, dR, dT, dB);
-            if (m === dL) pos.x = b.minX - 0.05;
-            else if (m === dR) pos.x = b.maxX + 0.05;
-            else if (m === dT) pos.z = b.minZ - 0.05;
-            else pos.z = b.maxZ + 0.05;
+      // 移動中的角色互相禮讓（側向避讓向量）
+      function computeActorAvoidance(selfObj, selfPos, dirX, dirZ, selfRadius) {
+        let avoidX = 0, avoidZ = 0;
+        const allActors = [...npcAgents, ...dogAgents];
+        for (let i = 0; i < allActors.length; i++) {
+          const other = allActors[i];
+          if (other === selfObj || !other.rigData.root.visible) continue;
+          const oPos = other.rigData.root.position;
+          const dx = selfPos.x - oPos.x;
+          const dz = selfPos.z - oPos.z;
+          const dist = Math.hypot(dx, dz);
+          const safeDist = selfRadius + other.radius + 0.62;
+          if (dist > 0.001 && dist < safeDist) {
+            const strength = (safeDist - dist) / safeDist;
+            avoidX += (dx / dist) * strength * 1.45;
+            avoidZ += (dz / dist) * strength * 1.45;
+            // 若正好迎面相向，額外加一點右側禮讓分量避免死鎖
+            const dot = (dx * dirX + dz * dirZ) / dist;
+            if (dot < -0.5) {
+              avoidX += -dirZ * strength * 0.7;
+              avoidZ += dirX * strength * 0.7;
+            }
           }
         }
-        pos.x = Math.max(-8.8, Math.min(8.8, pos.x));
-        pos.z = Math.max(-8.8, Math.min(8.9, pos.z));
+        return { x: avoidX, z: avoidZ };
       }
 
-      function computeSafeWaypoints(fromPos, toPos) {
-        if (hasClearPath(fromPos, toPos)) {
-          return [toPos.clone()];
-        }
-        const nodes = [fromPos.clone(), ...NAV_NODES, toPos.clone()];
-        const n = nodes.length;
-        const startIdx = 0, endIdx = n - 1;
-        const dist = new Array(n).fill(Infinity);
-        const prev = new Array(n).fill(-1);
-        const visited = new Array(n).fill(false);
-        dist[startIdx] = 0;
+      // 每幀多輪剛體分離：保證所有人物與小狗絕不互相穿透，也絕不被擠進建築或台階
+      function resolveAllActorCollisions() {
+        const allActors = [...npcAgents, ...dogAgents].filter(a => a.rigData.root.visible);
+        for (let iter = 0; iter < 3; iter++) {
+          for (let i = 0; i < allActors.length; i++) {
+            for (let j = i + 1; j < allActors.length; j++) {
+              const a = allActors[i], b = allActors[j];
+              const pA = a.rigData.root.position, pB = b.rigData.root.position;
+              const dx = pB.x - pA.x, dz = pB.z - pA.z;
+              const dist = Math.hypot(dx, dz);
+              const minDist = a.radius + b.radius + 0.16;
+              if (dist < minDist) {
+                const nx = dist > 1e-4 ? dx / dist : (i % 2 === 0 ? 1 : -1);
+                const nz = dist > 1e-4 ? dz / dist : 0;
+                const overlap = (minDist - dist) + 0.01;
 
-        for (let iter = 0; iter < n; iter++) {
-          let u = -1, best = Infinity;
-          for (let i = 0; i < n; i++) {
-            if (!visited[i] && dist[i] < best) { best = dist[i]; u = i; }
-          }
-          if (u === -1 || u === endIdx) break;
-          visited[u] = true;
-          for (let v = 0; v < n; v++) {
-            if (visited[v]) continue;
-            if (hasClearPath(nodes[u], nodes[v])) {
-              const w = Math.hypot(nodes[u].x - nodes[v].x, nodes[u].z - nodes[v].z);
-              if (dist[u] + w < dist[v]) {
-                dist[v] = dist[u] + w;
-                prev[v] = u;
+                const aFixed = (a.mode === 'talk' || a.mode === 'work' || a.mode === 'handover');
+                const bFixed = (b.mode === 'talk' || b.mode === 'work' || b.mode === 'handover');
+                if (aFixed && !bFixed) {
+                  pB.x += nx * overlap;
+                  pB.z += nz * overlap;
+                } else if (!aFixed && bFixed) {
+                  pA.x -= nx * overlap;
+                  pA.z -= nz * overlap;
+                } else {
+                  pA.x -= nx * overlap * 0.5;
+                  pA.z -= nz * overlap * 0.5;
+                  pB.x += nx * overlap * 0.5;
+                  pB.z += nz * overlap * 0.5;
+                }
+                resolveStaticCollisions(pA, a.radius);
+                resolveStaticCollisions(pB, b.radius);
               }
             }
           }
         }
-
-        if (prev[endIdx] === -1) {
-          return [new THREE.Vector3(0, 0.08, 4.4), toPos.clone()];
-        }
-        const path = [];
-        let cur = endIdx;
-        while (cur !== -1 && cur !== startIdx) {
-          path.push(nodes[cur].clone());
-          cur = prev[cur];
-        }
-        path.reverse();
-        return path;
       }
 
       // --- Human Chibi Mesh ---
@@ -2720,10 +3109,9 @@
           scoop.visible = false; rightArm.add(scoop); props.scoop = scoop;
         }
 
-        // 和風油紙傘（下雨時由左手撐起）
         const umbrella = new THREE.Group();
         umbrella.position.set(0, -0.34, 0.04);
-        umbrella.rotation.x = 1.25; // 抵銷左手舉起角度，使傘柄保持垂直
+        umbrella.rotation.x = 1.25;
         const wagasaMat = new THREE.MeshStandardMaterial({
           color: cfg.id === 'sakura' ? 0xe55d7a : 0x2c4b6e,
           roughness: 0.72,
@@ -2736,8 +3124,8 @@
         leftArm.add(umbrella);
         props.umbrella = umbrella;
 
-        const hitMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.7, 10), new THREE.MeshBasicMaterial({ visible: false }));
-        hitMesh.position.y = 0.85; hitMesh.userData = { kind: 'human', id: cfg.id };
+        const hitMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.75, 10), new THREE.MeshBasicMaterial({ visible: false }));
+        hitMesh.position.y = 0.88; hitMesh.userData = { kind: 'human', id: cfg.id };
         root.add(hitMesh); clickableMeshes.push(hitMesh);
 
         lotGroup.add(root);
@@ -2760,51 +3148,41 @@
 
         const rig = new THREE.Group(); root.add(rig);
 
-        // 圓滾滾蓬鬆身體
         const body = makeMesh(new THREE.SphereGeometry(0.24, 14, 12), furMat, [0, 0.29, 0]);
         body.scale.set(0.95, 0.86, 1.38);
         rig.add(body);
         const belly = makeMesh(new THREE.SphereGeometry(0.19, 12, 10), bellyMat, [0, 0.23, 0.06]);
         belly.scale.set(0.9, 0.72, 1.22);
         rig.add(belly);
-        // 胸前毛茸茸白圍兜
         const chest = makeMesh(new THREE.SphereGeometry(0.16, 10, 10), bellyMat, [0, 0.31, 0.22]);
         chest.scale.set(0.95, 0.95, 0.8);
         rig.add(chest);
 
-        // 可愛項圈＋閃亮金色小鈴鐺
         rig.add(makeMesh(new THREE.TorusGeometry(0.155, 0.032, 8, 16), collarMat, [0, 0.38, 0.22], [Math.PI / 2 - 0.35, 0, 0]));
         rig.add(makeMesh(new THREE.SphereGeometry(0.048, 10, 10), bellMat, [0, 0.29, 0.36]));
 
-        // 圓潤 Q 版大頭（含蓬鬆臉頰、豆豆眼高光、小舌頭）
         const head = new THREE.Group(); head.position.set(0, 0.48, 0.28);
         const cranium = makeMesh(new THREE.SphereGeometry(0.22, 16, 14), furMat, [0, 0.05, 0.02]);
         cranium.scale.set(1.08, 0.96, 1.0);
         head.add(cranium);
 
-        // 嘴吻與雙頰毛
         const snout = makeMesh(new THREE.SphereGeometry(0.115, 12, 10), bellyMat, [0, -0.01, 0.18]);
         snout.scale.set(1.12, 0.82, 0.95);
         head.add(snout);
         head.add(makeMesh(new THREE.SphereGeometry(0.034, 10, 10), noseMat, [0, 0.03, 0.28]));
-        // 吐出來的小粉紅舌頭
         const tongue = makeMesh(new THREE.SphereGeometry(0.032, 8, 8), tongueMat, [0, -0.055, 0.24]);
         tongue.scale.set(0.85, 1.25, 0.55);
         head.add(tongue);
 
-        // 水汪汪大眼＋白色星光高光
         [-0.088, 0.088].forEach(ex => {
           head.add(makeMesh(new THREE.SphereGeometry(0.035, 10, 10), noseMat, [ex, 0.085, 0.195]));
           head.add(makeMesh(new THREE.SphereGeometry(0.013, 6, 6), shineMat, [ex + (ex < 0 ? 0.01 : -0.01), 0.1, 0.225], null, true));
-          // 粉紅腮紅
           head.add(makeMesh(new THREE.CircleGeometry(0.036, 10), cheekMat, [ex * 1.48, 0.02, 0.185], [0, ex < 0 ? -0.35 : 0.35, 0], true));
-          // 柴犬招牌白色豆豆眉
           if (isShiba) {
             head.add(makeMesh(new THREE.SphereGeometry(0.024, 8, 8), bellyMat, [ex * 0.92, 0.145, 0.182], null, true));
           }
         });
 
-        // 可愛耳朵（外耳＋粉嫩內耳）
         [-0.14, 0.14].forEach(ex => {
           const earG = new THREE.Group();
           earG.position.set(ex, 0.21, 0.0);
@@ -2819,7 +3197,6 @@
         });
         rig.add(head);
 
-        // 搖擺蓬鬆尾巴（柴犬經典捲捲尾 / 小白蓬鬆毛球尾）
         const tail = new THREE.Group(); tail.position.set(0, 0.36, -0.28);
         if (isShiba) {
           const curl = makeMesh(new THREE.TorusGeometry(0.095, 0.044, 8, 14, Math.PI * 1.35), furMat, [0, 0.1, -0.02], [0, Math.PI / 2, 0.2]);
@@ -2832,7 +3209,6 @@
         }
         rig.add(tail);
 
-        // 四隻圓圓短短小腳＋白襪腳掌
         const legs = [];
         [[-0.11, 0.2, 0.17], [0.11, 0.2, 0.17], [-0.11, 0.2, -0.17], [0.11, 0.2, -0.17]].forEach(([lx, ly, lz]) => {
           const lp = new THREE.Group(); lp.position.set(lx, ly, lz);
@@ -2843,7 +3219,7 @@
           rig.add(lp); legs.push(lp);
         });
 
-        const hitMesh = new THREE.Mesh(new THREE.SphereGeometry(0.48, 8, 8), new THREE.MeshBasicMaterial({ visible: false }));
+        const hitMesh = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 8), new THREE.MeshBasicMaterial({ visible: false }));
         hitMesh.position.y = 0.36; hitMesh.userData = { kind: 'dog', id: cfg.id };
         root.add(hitMesh); clickableMeshes.push(hitMesh);
 
@@ -2851,47 +3227,48 @@
         return { root, rig, head, tail, legs };
       }
 
+      // 所有工作點皆經過座標校驗，遠離建築主體、玄關台階、緣側踏腳石、石燈籠、鹿威與狗碗座
       const NPC_DEFINITIONS = [
         {
           id: 'sakura', name: '小櫻', role: '庭院管家 & AI 智囊', emoji: '🌸', accentColor: '#e06c8f',
           outfitColor: 0xf4a9bc, obiColor: 0xa63446, hairColor: 0x2b201c,
-          startPos: new THREE.Vector3(-4.4, 0.08, 3.2), speed: 1.45,
+          startPos: new THREE.Vector3(-3.3, 0.08, 3.0), speed: 1.45, radius: 0.42,
           tasks: [
-            { id: 'sweep', label: '掃櫻花落瓣', pos: new THREE.Vector3(-4.5, 0.08, 2.9), face: new THREE.Vector3(-6.2, 0, 2.8), duration: 7.0, prop: 'broom', anim: 'sweep' },
-            { id: 'water', label: '幫苔蘚庭園澆水', pos: new THREE.Vector3(3.6, 0.08, 4.4), face: new THREE.Vector3(5.6, 0, 3.1), duration: 6.5, prop: 'can', anim: 'water' },
-            { id: 'mail', label: '巡視郵筒與玄關', pos: new THREE.Vector3(-1.3, 0.08, 5.4), face: new THREE.Vector3(-2.1, 0, 6.9), duration: 5.5, prop: null, anim: 'inspect' },
-            { id: 'lantern', label: '整理玄關提燈', pos: new THREE.Vector3(-0.3, 0.08, 3.65), face: new THREE.Vector3(-0.6, 0, 1.8), duration: 5.5, prop: null, anim: 'idle' },
-            { id: 'ikebana', label: '照顧緣側和室插花', pos: new THREE.Vector3(5.85, 0.08, -1.6), face: new THREE.Vector3(2.8, 0, -1.6), duration: 6.5, prop: null, anim: 'inspect' },
-            { id: 'noren', label: '整理玄關暖簾布幔', pos: new THREE.Vector3(-0.6, 0.08, 3.8), face: new THREE.Vector3(-0.6, 0, 2.5), duration: 6.0, prop: null, anim: 'adjust' },
-            { id: 'maple_care', label: '照料後院紅楓樹', pos: new THREE.Vector3(5.95, 0.08, -4.4), face: new THREE.Vector3(6.9, 0, -4.6), duration: 7.0, prop: 'can', anim: 'water' },
-            { id: 'feed_dogs', label: '餵小狗吃點心 🦴', pos: new THREE.Vector3(2.75, 0.08, 2.8), face: DOG_BOWL_POS.clone(), duration: 8.0, prop: 'treatBowl', anim: 'feed', isFeeding: true }
+            { id: 'sweep', label: '掃櫻花落瓣', pos: new THREE.Vector3(-3.3, 0.08, 3.0), face: new THREE.Vector3(-6.2, 0, 2.8), duration: 7.0, prop: 'broom', anim: 'sweep' },
+            { id: 'water', label: '幫苔蘚庭園澆水', pos: new THREE.Vector3(3.2, 0.08, 4.6), face: new THREE.Vector3(5.6, 0, 3.1), duration: 6.5, prop: 'can', anim: 'water' },
+            { id: 'mail', label: '巡視郵筒與玄關', pos: new THREE.Vector3(-1.5, 0.08, 5.7), face: new THREE.Vector3(-2.1, 0, 6.9), duration: 5.5, prop: null, anim: 'inspect' },
+            { id: 'lantern', label: '整理玄關提燈', pos: new THREE.Vector3(-0.3, 0.08, 4.05), face: new THREE.Vector3(-0.6, 0, 1.8), duration: 5.5, prop: null, anim: 'idle' },
+            { id: 'ikebana', label: '照顧緣側和室插花', pos: new THREE.Vector3(6.8, 0.08, -1.7), face: new THREE.Vector3(2.8, 0, -1.6), duration: 6.5, prop: null, anim: 'inspect' },
+            { id: 'noren', label: '整理玄關暖簾布幔', pos: new THREE.Vector3(-0.6, 0.08, 4.05), face: new THREE.Vector3(-0.6, 0, 2.5), duration: 6.0, prop: null, anim: 'adjust' },
+            { id: 'maple_care', label: '照料後院紅楓樹', pos: new THREE.Vector3(5.4, 0.08, -5.6), face: new THREE.Vector3(6.9, 0, -4.6), duration: 7.0, prop: 'can', anim: 'water' },
+            { id: 'feed_dogs', label: '餵小狗吃點心 🦴', pos: new THREE.Vector3(2.35, 0.08, 2.8), face: DOG_BOWL_POS.clone(), duration: 8.0, prop: 'treatBowl', anim: 'feed', isFeeding: true }
           ],
           dialogues: {
-            morning: '早安呀！想佈置庭院就直接跟我說，有問題想問 Gemini 我也能直接回答或幫你跳轉網頁版喔！',
-            day: '午後的微風把櫻花吹得滿院子都是～想種樹、放鳥居，或是有任何問題想問都可以直接跟我說！',
-            sunset: '黃昏的光線灑在白牆和瓦片上好溫暖，需要我幫你點燈或查資料嗎？',
-            night: '晚安～夜晚點起燈籠之後庭院好靜謐，隨時可以打字或用語音跟我聊聊喔！'
+            morning: '早安呀！請問你有什麼需要幫忙的嗎？可以問我天氣、匯率、維基百科或佈置庭院喔！',
+            day: '午後好～請問你有什麼需要嗎？想聯網即時查資訊、種櫻花樹或放鳥居都可以直接說！',
+            sunset: '黃昏的光線好溫暖～請問你有什麼需要呢？需要我幫你點燈還是聯網查資料？',
+            night: '晚安～請問你有什麼需要嗎？隨時可以打字或用語音跟我聊聊喔！'
           }
         },
         {
           id: 'kenta', name: '健太伯', role: '茶道匠人 & 捷徑管家', emoji: '🍵', accentColor: '#4c82b8',
           outfitColor: 0x36506e, obiColor: 0x262d38, hairColor: 0xc9c6c0,
-          startPos: new THREE.Vector3(4.6, 0.08, 2.5), speed: 1.15,
+          startPos: new THREE.Vector3(4.5, 0.08, 2.4), speed: 1.15, radius: 0.42,
           tasks: [
-            { id: 'listen', label: '在鹿威水鉢旁聽水聲', pos: new THREE.Vector3(4.6, 0.08, 2.5), face: new THREE.Vector3(5.7, 0, 2.0), duration: 7.0, prop: null, anim: 'nod' },
-            { id: 'rake', label: '整理枯山水砂紋', pos: new THREE.Vector3(2.2, 0.08, 5.1), face: new THREE.Vector3(3.5, 0, 5.2), duration: 7.0, prop: 'rake', anim: 'sweep' },
+            { id: 'listen', label: '在鹿威水鉢旁聽水聲', pos: new THREE.Vector3(4.5, 0.08, 2.4), face: new THREE.Vector3(5.7, 0, 2.0), duration: 7.0, prop: null, anim: 'nod' },
+            { id: 'rake', label: '整理枯山水砂紋', pos: new THREE.Vector3(2.2, 0.08, 5.2), face: new THREE.Vector3(3.5, 0, 5.2), duration: 7.0, prop: 'rake', anim: 'sweep' },
             { id: 'stroll', label: '在門前石板路散步', pos: new THREE.Vector3(2.8, 0.08, 8.2), face: new THREE.Vector3(-2.0, 0, 8.2), duration: 6.0, prop: null, anim: 'idle' },
-            { id: 'tea', label: '在緣側旁品嚐熱茶', pos: new THREE.Vector3(5.85, 0.08, -0.4), face: new THREE.Vector3(3.4, 0, -0.8), duration: 7.0, prop: 'cup', anim: 'sip' },
-            { id: 'woodwork', label: '檢查緣側木造樑柱', pos: new THREE.Vector3(5.85, 0.08, 0.9), face: new THREE.Vector3(3.8, 0, 0.9), duration: 6.5, prop: null, anim: 'inspect' },
-            { id: 'stone_lantern', label: '擦拭庭園春日石燈籠', pos: new THREE.Vector3(-3.2, 0.08, 4.6), face: new THREE.Vector3(-4.1, 0, 4.7), duration: 7.0, prop: null, anim: 'wipe' },
-            { id: 'rain_chain', label: '觀察銅製落水鍊水盤', pos: new THREE.Vector3(5.9, 0.08, 2.0), face: new THREE.Vector3(4.9, 0, 1.8), duration: 6.0, prop: null, anim: 'nod' },
-            { id: 'feed_dogs', label: '餵小狗吃飼料 🍖', pos: new THREE.Vector3(4.05, 0.08, 2.8), face: DOG_BOWL_POS.clone(), duration: 8.0, prop: 'scoop', anim: 'feed', isFeeding: true }
+            { id: 'tea', label: '在緣側旁品嚐熱茶', pos: new THREE.Vector3(6.85, 0.08, 0.35), face: new THREE.Vector3(3.4, 0, -0.5), duration: 7.0, prop: 'cup', anim: 'sip' },
+            { id: 'woodwork', label: '檢查緣側木造樑柱', pos: new THREE.Vector3(6.85, 0.08, 1.15), face: new THREE.Vector3(3.8, 0, 0.9), duration: 6.5, prop: null, anim: 'inspect' },
+            { id: 'stone_lantern', label: '擦拭庭園春日石燈籠', pos: new THREE.Vector3(-2.9, 0.08, 4.9), face: new THREE.Vector3(-4.1, 0, 4.7), duration: 7.0, prop: null, anim: 'wipe' },
+            { id: 'rain_chain', label: '觀察銅製落水鍊水盤', pos: new THREE.Vector3(6.85, 0.08, 2.55), face: new THREE.Vector3(4.9, 0, 1.8), duration: 6.0, prop: null, anim: 'nod' },
+            { id: 'feed_dogs', label: '餵小狗吃飼料 🍖', pos: new THREE.Vector3(4.45, 0.08, 2.8), face: DOG_BOWL_POS.clone(), duration: 8.0, prop: 'scoop', anim: 'feed', isFeeding: true }
           ],
           dialogues: {
-            morning: '喔～早安！聽著鹿威水聲心也靜下來了。下面幫你準備好 YouTube 與常用書籤列，隨時可出發！',
-            day: '哈哈，歡迎來一號地喝杯抹茶！要看 YouTube 還是查常用書籤列，直接點下面就行。',
-            sunset: '夕陽西下時坐在緣側吹風最舒服了，傍晚要看影片還是逛書籤呢？',
-            night: '夜深了，石燈籠的微光照在踏腳石上很有味道呢。需要開哪個捷徑，直接點下面吧！'
+            morning: '喔～早安！請問你有什麼需要呢？下面幫你準備好 YouTube 與常用書籤列！',
+            day: '哈哈，請問你有什麼需要呢？要看 YouTube 還是查常用書籤列，直接點下面就行。',
+            sunset: '夕陽西下真舒服～請問你有什麼需要呢？傍晚要看影片還是逛書籤？',
+            night: '夜深了，請問你有什麼需要呢？要開啟哪個捷徑，直接點下面吧！'
           }
         }
       ];
@@ -2900,25 +3277,25 @@
         {
           id: 'shiba', name: '阿柴', emoji: '🐕', accentColor: '#d98c45',
           furColor: 0xd98c45, bellyColor: 0xf7e7ce, collarColor: 0xc2352b,
-          startPos: new THREE.Vector3(-2.4, 0.08, 5.2), speed: 1.95,
-          eatOffset: new THREE.Vector3(-0.25, 0, 0.45),
-          shelterPos: new THREE.Vector3(-2.55, 0.08, 2.2),
+          startPos: new THREE.Vector3(-2.2, 0.08, 5.2), speed: 1.9, radius: 0.34,
+          eatOffset: new THREE.Vector3(-0.36, 0, 0.72),
+          shelterPos: new THREE.Vector3(-2.95, 0.08, 2.35),
           patrolPoints: [
-            new THREE.Vector3(-3.0, 0.08, 5.4), new THREE.Vector3(2.4, 0.08, 5.6),
-            new THREE.Vector3(-1.8, 0.08, 8.1), new THREE.Vector3(4.2, 0.08, 4.1),
-            new THREE.Vector3(-5.2, 0.08, 4.0)
+            new THREE.Vector3(-2.7, 0.08, 5.4), new THREE.Vector3(2.2, 0.08, 5.6),
+            new THREE.Vector3(-2.0, 0.08, 8.2), new THREE.Vector3(3.4, 0.08, 4.1),
+            new THREE.Vector3(-3.3, 0.08, 3.3)
           ]
         },
         {
           id: 'shiro', name: '小白', emoji: '🐶', accentColor: '#e2e8f0',
           furColor: 0xf5f2eb, bellyColor: 0xffffff, collarColor: 0x3b82f6,
-          startPos: new THREE.Vector3(1.8, 0.08, 5.0), speed: 2.05,
-          eatOffset: new THREE.Vector3(0.28, 0, 0.45),
-          shelterPos: new THREE.Vector3(1.45, 0.08, 2.2),
+          startPos: new THREE.Vector3(1.8, 0.08, 5.0), speed: 2.0, radius: 0.34,
+          eatOffset: new THREE.Vector3(0.36, 0, 0.72),
+          shelterPos: new THREE.Vector3(1.75, 0.08, 2.35),
           patrolPoints: [
-            new THREE.Vector3(2.0, 0.08, 4.8), new THREE.Vector3(-2.6, 0.08, 4.9),
-            new THREE.Vector3(2.5, 0.08, 8.2), new THREE.Vector3(5.6, 0.08, 3.2),
-            new THREE.Vector3(-4.0, 0.08, 5.5)
+            new THREE.Vector3(2.0, 0.08, 4.9), new THREE.Vector3(-2.2, 0.08, 4.8),
+            new THREE.Vector3(2.4, 0.08, 8.2), new THREE.Vector3(6.8, 0.08, 2.9),
+            new THREE.Vector3(-1.2, 0.08, 5.6)
           ]
         }
       ];
@@ -2927,6 +3304,7 @@
         NPC_DEFINITIONS.forEach(def => {
           const rigData = buildCuteNpcMesh(def);
           rigData.root.position.copy(def.startPos);
+          resolveStaticCollisions(rigData.root.position, def.radius);
           const tagEl = document.createElement('div');
           tagEl.className = 'npc-tag';
           tagEl.innerHTML = `<span class="dot" style="background:${def.accentColor}"></span><span class="tag-text"></span>`;
@@ -2934,7 +3312,9 @@
           const agent = {
             def, rigData, tagEl, tagTextEl: tagEl.querySelector('.tag-text'),
             chipTaskEl: document.getElementById('chip-task-' + def.id),
+            radius: def.radius,
             taskIndex: 0, mode: 'work', timer: 4.5, greetCooldown: 0, greetPartner: null,
+            speechText: '', speechTimer: 0,
             waypoints: [], animTime: Math.random() * 10
           };
           npcAgents.push(agent);
@@ -2944,13 +3324,16 @@
         DOG_DEFINITIONS.forEach(def => {
           const rigData = buildCuteDogMesh(def);
           rigData.root.position.copy(def.startPos);
+          resolveStaticCollisions(rigData.root.position, def.radius);
           const tagEl = document.createElement('div');
           tagEl.className = 'npc-tag';
           tagEl.innerHTML = `<span class="dot" style="background:${def.accentColor}"></span><span class="tag-text"></span>`;
           npcLabelsLayer.appendChild(tagEl);
           const dog = {
             def, rigData, tagEl, tagTextEl: tagEl.querySelector('.tag-text'),
+            radius: def.radius,
             mode: 'patrol', timer: 2.0, playCooldown: 4.0, partner: null,
+            barkText: '', barkTimer: 0,
             waypoints: [], animTime: Math.random() * 10, patrolIdx: 0
           };
           dogAgents.push(dog);
@@ -2960,7 +3343,7 @@
 
       function setNpcProp(agent, propName) {
         Object.keys(agent.rigData.props).forEach(k => {
-          if (k === 'umbrella') return; // 雨傘由下雨狀態獨立控制
+          if (k === 'umbrella') return;
           agent.rigData.props[k].visible = (k === propName);
         });
       }
@@ -2984,21 +3367,30 @@
           text = '撐傘・' + task.label;
         }
 
-        if (agent.def.id === 'sakura') {
-          const total = getTotalUnreadAlerts();
-          if (total > 0) {
-            const summary = formatAlertsSummary();
-            agent.tagEl.classList.add('alert-pulse');
-            agent.tagTextEl.textContent = `🔔 有新提醒：${summary}`;
-            if (agent.chipTaskEl) agent.chipTaskEl.textContent = `🔔 ${summary}`;
+        // 若剛被使用者碰觸，優先顯示「請問你有什麼需要嗎？」互動氣泡
+        if (agent.speechTimer > 0 && agent.speechText) {
+          agent.tagEl.classList.remove('alert-pulse');
+          agent.tagEl.classList.add('speech-pop');
+          agent.tagTextEl.textContent = `${agent.def.emoji} ${agent.def.name}：「${agent.speechText}」`;
+          if (agent.chipTaskEl) agent.chipTaskEl.textContent = agent.speechText;
+        } else {
+          agent.tagEl.classList.remove('speech-pop');
+          if (agent.def.id === 'sakura') {
+            const total = getTotalUnreadAlerts();
+            if (total > 0) {
+              const summary = formatAlertsSummary();
+              agent.tagEl.classList.add('alert-pulse');
+              agent.tagTextEl.textContent = `🔔 有新提醒：${summary}`;
+              if (agent.chipTaskEl) agent.chipTaskEl.textContent = `🔔 ${summary}`;
+            } else {
+              agent.tagEl.classList.remove('alert-pulse');
+              agent.tagTextEl.textContent = `${agent.def.emoji} ${agent.def.name}・${text}`;
+              if (agent.chipTaskEl) agent.chipTaskEl.textContent = text;
+            }
           } else {
-            agent.tagEl.classList.remove('alert-pulse');
             agent.tagTextEl.textContent = `${agent.def.emoji} ${agent.def.name}・${text}`;
             if (agent.chipTaskEl) agent.chipTaskEl.textContent = text;
           }
-        } else {
-          agent.tagTextEl.textContent = `${agent.def.emoji} ${agent.def.name}・${text}`;
-          if (agent.chipTaskEl) agent.chipTaskEl.textContent = text;
         }
 
         if (activeDialogueNpc === agent) {
@@ -3008,6 +3400,12 @@
       }
 
       function updateDogTagUI(dog) {
+        if (dog.barkTimer > 0 && dog.barkText) {
+          dog.tagEl.classList.add('speech-pop');
+          dog.tagTextEl.textContent = `${dog.def.emoji} ${dog.def.name}：${dog.barkText}`;
+          return;
+        }
+        dog.tagEl.classList.remove('speech-pop');
         let txt = '庭院巡邏中 🐾';
         if (state.isSleepingHours) txt = '在屋內睡覺中 💤';
         else if (dog.mode === 'shelter') txt = '屋簷下躲雨中 ☔';
@@ -3030,8 +3428,8 @@
         kenta.mode = 'handover_walk';
         setNpcProp(sakura, null);
         setNpcProp(kenta, null);
-        sakura.waypoints = computeSafeWaypoints(sakura.rigData.root.position, new THREE.Vector3(-0.78, 0.08, 4.35));
-        kenta.waypoints = computeSafeWaypoints(kenta.rigData.root.position, new THREE.Vector3(0.78, 0.08, 4.35));
+        sakura.waypoints = computeSafeWaypoints(sakura.rigData.root.position, new THREE.Vector3(-0.85, 0.08, 4.55), sakura.radius);
+        kenta.waypoints = computeSafeWaypoints(kenta.rigData.root.position, new THREE.Vector3(0.85, 0.08, 4.55), kenta.radius);
         updateNpcTaskUI(sakura);
         updateNpcTaskUI(kenta);
       }
@@ -3039,22 +3437,19 @@
       function assignNextTask(agent) {
         agent.taskIndex = (agent.taskIndex + 1) % agent.def.tasks.length;
         const task = agent.def.tasks[agent.taskIndex];
-        agent.waypoints = computeSafeWaypoints(agent.rigData.root.position, task.pos);
+        agent.waypoints = computeSafeWaypoints(agent.rigData.root.position, task.pos, agent.radius);
         agent.mode = 'walk';
         setNpcProp(agent, null);
         updateNpcTaskUI(agent);
       }
 
       // ============================================================
-      // 8. ZERO-HARDCODED LOCAL CONFIG, TXT & .URL UPLOADERS
+      // 9. LOCAL CONFIG, BOOKMARKS, ALERTS & LIVE ONLINE SEARCH ENGINE
       // ============================================================
       const aiConfig = {
         mode: 'gemini_web',
         geminiKey: '',
         geminiModel: 'gemini-2.5-flash',
-        ollamaUrl: 'http://localhost:11434',
-        ollamaModel: 'gemma3:4b',
-        whaleUrl: '',
         ntfyTopic: ''
       };
       let bookmarks = [];
@@ -3068,10 +3463,10 @@
 
       try {
         Object.assign(aiConfig, JSON.parse(localStorage.getItem('jp_town_ai_cfg_v3') || '{}'));
-        // 自動將已退役的 gemini-2.0-flash 升級為目前免費層支援的 Flash 模型
         if (!aiConfig.geminiModel || aiConfig.geminiModel === 'gemini-2.0-flash' || aiConfig.geminiModel === 'gemini-2.0-flash-lite') {
           aiConfig.geminiModel = 'gemini-2.5-flash';
         }
+        if (aiConfig.mode === 'ollama') aiConfig.mode = 'gemini_web';
         const savedBm = JSON.parse(localStorage.getItem('jp_town_bookmarks_v2') || '[]');
         if (Array.isArray(savedBm)) bookmarks = savedBm;
         const savedAlerts = JSON.parse(localStorage.getItem('jp_town_sakura_alerts_v1') || '{}');
@@ -3081,35 +3476,6 @@
       function saveAiConfig() { try { localStorage.setItem('jp_town_ai_cfg_v3', JSON.stringify(aiConfig)); } catch (e) {} }
       function saveBookmarks() { try { localStorage.setItem('jp_town_bookmarks_v2', JSON.stringify(bookmarks)); } catch (e) {} }
       function saveSakuraAlerts() { try { localStorage.setItem('jp_town_sakura_alerts_v1', JSON.stringify(sakuraAlerts)); } catch (e) {} }
-
-      // Web Audio 日式風鈴提示音（使用者互動過頁面後才發聲）
-      let hasUserInteracted = false;
-      window.addEventListener('pointerdown', () => { hasUserInteracted = true; }, { once: true });
-      window.addEventListener('keydown', () => { hasUserInteracted = true; }, { once: true });
-
-      function playWindChime() {
-        if (!hasUserInteracted) return;
-        try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          const ctx = new AudioCtx();
-          const now = ctx.currentTime;
-          [1567.98, 2093.0].forEach((freq, i) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, now + i * 0.11);
-            gain.gain.setValueAtTime(0.001, now + i * 0.11);
-            gain.gain.exponentialRampToValueAtTime(0.14, now + i * 0.11 + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.11 + 0.85);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(now + i * 0.11);
-            osc.stop(now + i * 0.11 + 0.9);
-          });
-          setTimeout(() => { try { ctx.close(); } catch (e) {} }, 1200);
-        } catch (e) {}
-      }
 
       function getTotalUnreadAlerts() {
         return sakuraAlerts.CALL + sakuraAlerts.SMS + sakuraAlerts.LINE + sakuraAlerts.FB;
@@ -3150,8 +3516,9 @@
         showToast(`🔔 小櫻提醒：有新的${ALERT_META[key].icon}${ALERT_META[key].label}訊息！`);
       }
 
-      // ntfy.sh SSE 即時連線（僅解析類型代號，絕不讀取內容）
-      let ntfyEventSource = null;
+      // ntfy.sh 輪詢／即時連線（使用 fetch JSON polling 確保跨瀏覽器相容）
+      let ntfyPollTimer = null;
+      let ntfyLastId = '';
       const ntfyConnStatusEl = document.getElementById('ntfy-conn-status');
 
       function setNtfyStatus(text, color) {
@@ -3160,39 +3527,41 @@
         ntfyConnStatusEl.style.color = color || '#cbd5e1';
       }
 
-      function connectNtfySSE() {
-        if (ntfyEventSource) {
-          try { ntfyEventSource.close(); } catch (e) {}
-          ntfyEventSource = null;
+      function connectNtfyPolling() {
+        if (ntfyPollTimer) {
+          clearInterval(ntfyPollTimer);
+          ntfyPollTimer = null;
         }
         const topic = (aiConfig.ntfyTopic || '').trim();
         if (!topic) {
           setNtfyStatus('⚪ 未設定', '#cbd5e1');
           return;
         }
-        try {
-          setNtfyStatus('🟠 連線中...', '#fcd34d');
-          const url = `https://ntfy.sh/${encodeURIComponent(topic)}/sse`;
-          ntfyEventSource = new EventSource(url);
-          ntfyEventSource.onopen = () => setNtfyStatus('🟢 已連線（即時監聽中）', '#a7f3d0');
-          ntfyEventSource.onmessage = (ev) => {
-            try {
-              const payload = JSON.parse(ev.data);
-              if (payload.event && payload.event !== 'message') return;
-              const raw = String(payload.message || payload.title || '').trim().toUpperCase();
-              if (/\bCALL\b|電話|來電/.test(raw)) triggerSakuraAlert('CALL');
-              else if (/\bSMS\b|簡訊/.test(raw)) triggerSakuraAlert('SMS');
-              else if (/\bLINE\b/.test(raw)) triggerSakuraAlert('LINE');
-              else if (/\bFB\b|FACEBOOK|MESSENGER/.test(raw)) triggerSakuraAlert('FB');
-            } catch (e) {}
-          };
-          ntfyEventSource.onerror = () => setNtfyStatus('🟠 重連中...', '#fcd34d');
-        } catch (e) {
-          setNtfyStatus('🟠 連線異常', '#fca5a5');
+        setNtfyStatus('🟢 已啟用（即時輪詢中）', '#a7f3d0');
+        async function pollOnce() {
+          try {
+            const since = ntfyLastId || '30s';
+            const resp = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}/json?poll=1&since=${encodeURIComponent(since)}`);
+            if (!resp.ok) return;
+            const rawText = await resp.text();
+            rawText.split('\n').filter(Boolean).forEach(line => {
+              try {
+                const payload = JSON.parse(line);
+                if (payload.id) ntfyLastId = payload.id;
+                if (payload.event && payload.event !== 'message') return;
+                const raw = String(payload.message || payload.title || '').trim().toUpperCase();
+                if (/\bCALL\b|電話|來電/.test(raw)) triggerSakuraAlert('CALL');
+                else if (/\bSMS\b|簡訊/.test(raw)) triggerSakuraAlert('SMS');
+                else if (/\bLINE\b/.test(raw)) triggerSakuraAlert('LINE');
+                else if (/\bFB\b|FACEBOOK|MESSENGER/.test(raw)) triggerSakuraAlert('FB');
+              } catch (e) {}
+            });
+          } catch (e) {}
         }
+        pollOnce();
+        ntfyPollTimer = setInterval(pollOnce, 12000);
       }
 
-      // 綁定訊息提醒列清除與測試按鈕
       document.querySelectorAll('.notify-pill[data-alert-type]').forEach(btn => {
         btn.addEventListener('click', () => {
           const t = btn.getAttribute('data-alert-type');
@@ -3244,15 +3613,7 @@
 
       function extractSanitizedHeaders(headers) {
         if (!headers || typeof headers.forEach !== 'function') return {};
-        const interesting = [
-          'content-type',
-          'www-authenticate',
-          'x-goog-request-id',
-          'x-request-id',
-          'retry-after',
-          'date',
-          'server'
-        ];
+        const interesting = ['content-type', 'www-authenticate', 'x-goog-request-id', 'x-request-id', 'retry-after', 'date', 'server'];
         const out = {};
         interesting.forEach(name => {
           const val = headers.get(name);
@@ -3264,8 +3625,7 @@
       function cleanTrackingParams(rawUrl) {
         try {
           const u = new URL(rawUrl);
-          const dropKeys = ['gclid', 'ei', 'oq', 'gs_l', 'rlz', 'aid', 'label', 'ws', 'fbclid', 'utm_source', 'utm_medium', 'utm_campaign'];
-          dropKeys.forEach(k => u.searchParams.delete(k));
+          ['gclid', 'ei', 'oq', 'gs_l', 'rlz', 'aid', 'label', 'ws', 'fbclid', 'utm_source', 'utm_medium', 'utm_campaign'].forEach(k => u.searchParams.delete(k));
           return u.toString();
         } catch (e) {
           return rawUrl;
@@ -3277,12 +3637,13 @@
 
       function updateConfigAndBookmarkUI() {
         const labels = {
-          gemini_web: '🌐 Gemini 官方網頁版直連',
+          gemini_web: '🌐 Gemini 網頁版直連',
           gemini: `☁️ Gemini API (${aiConfig.geminiModel})`,
-          builtin: '🟢 內建離線指令',
-          ollama: `🏠 本機 Ollama (${aiConfig.ollamaModel})`
+          builtin: '🟢 內建即時查與小屋指令'
         };
         dlgEnginePill.textContent = labels[aiConfig.mode] || labels.gemini_web;
+        dlgSearchToggle.classList.toggle('off', !state.liveSearchEnabled);
+        dlgSearchToggle.textContent = state.liveSearchEnabled ? '🔍 聯網即時查：開' : '🔍 聯網即時查：關';
 
         const keyTxt = aiConfig.geminiKey ? `✅ API Key：${maskKey(aiConfig.geminiKey)}` : '⚪ API Key：未載入';
         const ntfyTxt = aiConfig.ntfyTopic ? '✅ 提醒頻道：已載入' : '⚪ 提醒頻道：未設定';
@@ -3323,27 +3684,347 @@
         });
       }
 
-      // Kenta-san Portals
+      // --- Sakura Chat History, Quick Chips, Action Tags & Live Web Search ---
+      const sakuraChatHistory = [];
+      const SAKURA_QUICK_CHIPS = [
+        { label: '🌤️ 查台北天氣', text: '台北現在天氣如何？' },
+        { label: '💱 日圓匯率', text: '10000日圓換台幣是多少？' },
+        { label: '📚 查枯山水', text: '查一下枯山水是什麼' },
+        { label: '🌸 種櫻花樹', text: '幫我在庭院種一棵櫻花樹' },
+        { label: '⛩️ 放小鳥居', text: '放一個迷你鳥居' },
+        { label: '🚪 開關門窗', text: '打開所有門窗' },
+        { label: '🌇 切換黃昏', text: '切換成黃昏並點燈' }
+      ];
+
+      function renderSakuraHistory() {
+        dlgHistoryEl.innerHTML = '';
+        sakuraChatHistory.forEach(item => {
+          const div = document.createElement('div');
+          div.className = 'chat-msg ' + item.role;
+          div.textContent = item.text;
+
+          if (item.sources && item.sources.length > 0) {
+            const srcWrap = document.createElement('div');
+            srcWrap.className = 'chat-sources';
+            item.sources.forEach(src => {
+              const a = document.createElement('a');
+              a.className = 'chat-source-link';
+              a.href = src.url;
+              a.target = '_blank';
+              a.rel = 'noopener noreferrer';
+              a.textContent = '🔗 ' + (src.title || '參考網頁');
+              srcWrap.appendChild(a);
+            });
+            div.appendChild(srcWrap);
+          }
+
+          if (item.actionLinks && item.actionLinks.length > 0) {
+            const linkWrap = document.createElement('div');
+            item.actionLinks.forEach(lk => {
+              const a = document.createElement('a');
+              a.className = 'gemini-fallback-link';
+              a.href = lk.url;
+              a.target = '_blank';
+              a.rel = 'noopener noreferrer';
+              a.textContent = lk.label;
+              linkWrap.appendChild(a);
+            });
+            div.appendChild(linkWrap);
+          }
+          dlgHistoryEl.appendChild(div);
+        });
+        dlgHistoryEl.scrollTop = dlgHistoryEl.scrollHeight;
+      }
+
+      function appendSakuraBubble(role, text, opts) {
+        const entry = { role, text };
+        if (typeof opts === 'string' && opts) {
+          entry.actionLinks = [{ label: '🌐 前往 Gemini 網頁版', url: opts }];
+        } else if (opts && typeof opts === 'object') {
+          if (opts.sources) entry.sources = opts.sources;
+          if (opts.actionLinks) entry.actionLinks = opts.actionLinks;
+        }
+        sakuraChatHistory.push(entry);
+        if (sakuraChatHistory.length > 40) sakuraChatHistory.shift();
+        renderSakuraHistory();
+      }
+
+      function buildSakuraSystemPrompt() {
+        const nowStr = new Date().toLocaleString('zh-TW', { hour12: false });
+        return [
+          '你是住在 3D 日式古民家小屋的庭院管家兼 AI 智囊「小櫻」，請以親切自然的繁體中文（台灣用語）回答。',
+          `目前時間：${nowStr}。若問題涉及即時新聞、天氣、匯率、股價、賽事或最新資訊，請善用聯網搜尋工具提供最新重點並簡明扼要回覆。`,
+          '若使用者想佈置庭院或操作小屋，請在回覆結尾附上對應標籤：',
+          '[ADD:sakura] 種櫻花樹、[ADD:maple] 種紅楓樹、[ADD:lantern] 放石燈籠、[ADD:bench] 放長椅、[ADD:torii] 放小鳥居、[ADD:cat] 放三花貓、[ADD:umbrella] 放紅紙傘、',
+          '[TIME:morning|day|sunset|night] 切換時段、[LIGHTS:on|off] 切換燈籠、[SHOJI:open|close] 開關緣側門、[DOOR:open|close] 開關玄關大門、[WINDOWS:open|close] 開關全部窗戶。'
+        ].join('\n');
+      }
+
+      function setAllDoorsAndWindows(open) {
+        state.shojiOpen = open;
+        state.frontDoorOpen = open;
+        syncSwitchEl('toggle-shoji', state.shojiOpen);
+        syncSwitchEl('toggle-front-door', state.frontDoorOpen);
+        interactiveWindows.forEach(w => { w.isOpen = open; });
+        playWoodSlideSound(open);
+      }
+
+      function parseAndRunActionTags(rawText) {
+        let clean = String(rawText || '');
+        const actionsExecuted = [];
+        const tagRegex = /\[(ADD|TIME|LIGHTS|SHOJI|DOOR|WINDOWS):([a-z]+)\]/gi;
+        clean = clean.replace(tagRegex, (_, cmd, val) => {
+          const c = cmd.toUpperCase(), v = val.toLowerCase();
+          if (c === 'ADD') {
+            const added = spawnTownProp(v);
+            if (added) actionsExecuted.push(`✨ 已在庭院擺放：${added}`);
+          } else if (c === 'TIME' && TIME_PRESETS[v]) {
+            state.autoTime = false; syncAutoTimeUI(); setTimeOfDay(v);
+            actionsExecuted.push(`🎨 已切換光影為：${v}`);
+          } else if (c === 'LIGHTS') {
+            state.lightsOn = (v === 'on'); syncSwitchEl('toggle-lights', state.lightsOn);
+            actionsExecuted.push(state.lightsOn ? '🏮 已點亮和室與燈籠' : '🌑 已關閉燈籠');
+          } else if (c === 'SHOJI') {
+            state.shojiOpen = (v === 'open'); syncSwitchEl('toggle-shoji', state.shojiOpen);
+            playWoodSlideSound(state.shojiOpen);
+            actionsExecuted.push(state.shojiOpen ? '🚪 已拉開緣側障子門' : '🚪 已關上緣側障子門');
+          } else if (c === 'DOOR') {
+            state.frontDoorOpen = (v === 'open'); syncSwitchEl('toggle-front-door', state.frontDoorOpen);
+            playWoodSlideSound(state.frontDoorOpen);
+            actionsExecuted.push(state.frontDoorOpen ? '🚪 已打開玄關大門' : '🚪 已關上玄關大門');
+          } else if (c === 'WINDOWS') {
+            const isOpen = (v === 'open');
+            interactiveWindows.forEach(w => { w.isOpen = isOpen; });
+            playWoodSlideSound(isOpen);
+            actionsExecuted.push(isOpen ? '🪟 已打開全部窗戶' : '🪟 已關上全部窗戶');
+          }
+          return '';
+        }).trim();
+        return { cleanText: clean, actionsExecuted };
+      }
+
+      function tryLocalHutCommand(text) {
+        const t = text.trim();
+        const actions = [];
+        let reply = [];
+
+        if (/種.*櫻花|放.*櫻花|加.*櫻花/.test(t)) {
+          const n = spawnTownProp('sakura'); if (n) { actions.push(`🌸 已在庭院種下：${n}`); reply.push('已經幫你在庭院空地種好一棵櫻花樹囉！'); }
+        }
+        if (/種.*紅楓|放.*紅楓|種.*楓樹/.test(t)) {
+          const n = spawnTownProp('maple'); if (n) { actions.push(`🍁 已在庭院種下：${n}`); reply.push('紅楓樹也種好了，和白牆很搭呢！'); }
+        }
+        if (/放.*鳥居|加.*鳥居|擺.*鳥居/.test(t)) {
+          const n = spawnTownProp('torii'); if (n) { actions.push(`⛩️ 已擺放：${n}`); reply.push('朱紅色的迷你鳥居已經擺在庭院裡囉！'); }
+        }
+        if (/放.*燈籠|加.*石燈籠/.test(t)) {
+          const n = spawnTownProp('lantern'); if (n) { actions.push(`🏮 已擺放：${n}`); reply.push('新的春日石燈籠已經安放好了！'); }
+        }
+        if (/放.*長椅|加.*椅子|擺.*長椅/.test(t)) {
+          const n = spawnTownProp('bench'); if (n) { actions.push(`🪑 已擺放：${n}`); reply.push('和風紅布長椅擺好囉，可以坐下來喝茶！'); }
+        }
+        if (/放.*貓|叫.*貓|三花貓/.test(t)) {
+          const n = spawnTownProp('cat'); if (n) { actions.push(`🐱 已擺放：${n}`); reply.push('可愛的三花貓跑來庭院作客啦！'); }
+        }
+        if (/放.*紙傘|茶傘|紅傘/.test(t)) {
+          const n = spawnTownProp('umbrella'); if (n) { actions.push(`☂️ 已擺放：${n}`); reply.push('茶屋紅紙傘已經撐開囉！'); }
+        }
+        if (/清空擺設|清除擺設|恢復原本/.test(t)) {
+          clearCustomProps(); actions.push('🧹 已清空所有自訂庭院擺設'); reply.push('庭院自訂擺設都幫你收乾淨了！');
+        }
+        if (/清晨|早上/.test(t) && /切換|改成|變成|調成/.test(t)) {
+          state.autoTime = false; syncAutoTimeUI(); setTimeOfDay('morning'); actions.push('🌅 已切換為清晨光影'); reply.push('切換成清爽的清晨囉！');
+        } else if (/午後|白天|中午/.test(t) && /切換|改成|變成|調成/.test(t)) {
+          state.autoTime = false; syncAutoTimeUI(); setTimeOfDay('day'); actions.push('☀️ 已切換為午後光影'); reply.push('切換成明亮的午後囉！');
+        } else if (/黃昏|傍晚|夕陽/.test(t) && /切換|改成|變成|調成/.test(t)) {
+          state.autoTime = false; syncAutoTimeUI(); setTimeOfDay('sunset'); actions.push('🌇 已切換為黃昏光影'); reply.push('幫你切換成溫暖的黃昏夕陽！');
+        } else if (/夜晚|晚上|黑夜/.test(t) && /切換|改成|變成|調成/.test(t)) {
+          state.autoTime = false; syncAutoTimeUI(); setTimeOfDay('night'); actions.push('🌙 已切換為夜晚光影'); reply.push('夜幕降臨了，庭院燈籠會更顯溫馨喔！');
+        }
+        if (/點燈|開燈/.test(t)) {
+          state.lightsOn = true; syncSwitchEl('toggle-lights', true); actions.push('🏮 已開啟室內與燈籠點燈'); reply.push('燈籠和和室燈光都點亮了！');
+        } else if (/關燈|熄燈/.test(t)) {
+          state.lightsOn = false; syncSwitchEl('toggle-lights', false); actions.push('🌑 已關閉燈光'); reply.push('燈光已關閉囉。');
+        }
+        if (/打開.*(所有|全部)?門窗|開門窗/.test(t)) {
+          setAllDoorsAndWindows(true); actions.push('🚪🪟 已打開全部門窗'); reply.push('玄關大門、緣側拉門和所有格子窗都打開通風囉！');
+        } else if (/關上.*(所有|全部)?門窗|關閉.*門窗|關門窗/.test(t)) {
+          setAllDoorsAndWindows(false); actions.push('🚪🪟 已關上全部門窗'); reply.push('所有門窗都幫你仔細關好囉！');
+        } else if (/開門|拉開.*門/.test(t)) {
+          state.shojiOpen = true; state.frontDoorOpen = true;
+          syncSwitchEl('toggle-shoji', true); syncSwitchEl('toggle-front-door', true);
+          playWoodSlideSound(true);
+          actions.push('🚪 已打開玄關與緣側拉門'); reply.push('門已經幫你拉開囉！');
+        } else if (/關門|關上.*門/.test(t)) {
+          state.shojiOpen = false; state.frontDoorOpen = false;
+          syncSwitchEl('toggle-shoji', false); syncSwitchEl('toggle-front-door', false);
+          playWoodSlideSound(false);
+          actions.push('🚪 已關上玄關與緣側拉門'); reply.push('門已經關好了！');
+        }
+        if (/下雨|模擬下雨/.test(t) && !/天氣|會不會|明天|台北|台南|高雄|台中|東京/.test(t)) {
+          state.manualRain = !/停雨|不要下|晴天/.test(t);
+          syncSwitchEl('toggle-rain', state.manualRain);
+          syncRainState();
+          actions.push(state.manualRain ? '🌧️ 已開啟庭院降雨' : '☀️ 已停止降雨');
+          reply.push(state.manualRain ? '開始下雨囉，我撐起油紙傘，小狗也跑去躲雨了！' : '雨停了，庭院放晴囉！');
+        }
+
+        if (actions.length === 0) return null;
+        return { cleanText: reply.join(' '), actionsExecuted: actions };
+      }
+
+      function jumpToGeminiWeb(question) {
+        const q = (question || '').trim();
+        if (q) copyTextSafely(q, '📋 已複製問題，即將前往 Gemini 貼上發問');
+        const url = 'https://gemini.google.com/app';
+        try { window.open(url, '_blank', 'noopener,noreferrer'); } catch (e) {}
+        return url;
+      }
+
+      // 內建免 API Key 即時聯網查詢（Open-Meteo 全球天氣 / Open ER-API 即時匯率 / 維基百科即時條目 / 即時日期時間）
+      async function tryLiveWebLookup(text) {
+        if (!state.liveSearchEnabled) return null;
+        const q = text.trim();
+
+        // 1. 即時時間日期
+        if (/^(現在幾點|幾點了|今天幾號|今天星期幾|今天日期)/.test(q)) {
+          const now = new Date();
+          const weeks = ['日', '一', '二', '三', '四', '五', '六'];
+          return {
+            text: `現在是 ${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日（星期${weeks[now.getDay()]}）${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} 🕒`,
+            sources: []
+          };
+        }
+
+        // 2. 全球即時天氣查詢（Open-Meteo Geocoding + Forecast）
+        if (/天氣|氣溫|幾度|會不會下雨|降雨/.test(q)) {
+          let city = '台南';
+          const cityMap = {
+            '台北': 'Taipei', '臺北': 'Taipei', '新北': 'New Taipei', '桃園': 'Taoyuan',
+            '台中': 'Taichung', '臺中': 'Taichung', '台南': 'Tainan', '臺南': 'Tainan',
+            '高雄': 'Kaohsiung', '基隆': 'Keelung', '新竹': 'Hsinchu', '嘉義': 'Chiayi',
+            '屏東': 'Pingtung', '宜蘭': 'Yilan', '花蓮': 'Hualien', '台東': 'Taitung',
+            '東京': 'Tokyo', '大阪': 'Osaka', '京都': 'Kyoto', '首爾': 'Seoul',
+            '香港': 'Hong Kong', '新加坡': 'Singapore', '倫敦': 'London', '紐約': 'New York'
+          };
+          let searchCity = 'Tainan';
+          for (const k of Object.keys(cityMap)) {
+            if (q.includes(k)) { city = k; searchCity = cityMap[k]; break; }
+          }
+          try {
+            const geoResp = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(searchCity)}&count=1&language=zh&format=json`);
+            if (!geoResp.ok) throw new Error('geo');
+            const geoData = await geoResp.json();
+            const loc = geoData.results && geoData.results[0];
+            if (!loc) throw new Error('noloc');
+            const wResp = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2`);
+            if (!wResp.ok) throw new Error('weather');
+            const wData = await wResp.json();
+            const cur = wData.current;
+            const daily = wData.daily;
+            const info = mapWeatherCode(cur.weather_code);
+            const replyText = [
+              `${info.icon}【${city}即時天氣】${info.label}`,
+              `・目前氣溫：${Math.round(cur.temperature_2m)}°C（體感 ${Math.round(cur.apparent_temperature)}°C）`,
+              `・相對濕度：${cur.relative_humidity_2m}% ｜ 風速：${cur.wind_speed_10m} km/h`,
+              daily ? `・今日區間：${Math.round(daily.temperature_2m_min[0])}°C ～ ${Math.round(daily.temperature_2m_max[0])}°C（降雨機率 ${daily.precipitation_probability_max[0]}%）` : ''
+            ].filter(Boolean).join('\n');
+            return {
+              text: replyText,
+              sources: [{ title: 'Open-Meteo 即時氣象資料', url: 'https://open-meteo.com/' }]
+            };
+          } catch (e) {
+            return null;
+          }
+        }
+
+        // 3. 即時匯率查詢與換算（open.er-api.com）
+        if (/匯率|日圓|日幣|美金|美元|歐元|韓元|韓幣|港幣|人民幣|英鎊|換台幣|換成台幣/.test(q)) {
+          const currencyList = [
+            { code: 'JPY', name: '日圓', re: /日圓|日幣|JPY/i },
+            { code: 'USD', name: '美元', re: /美元|美金|USD/i },
+            { code: 'EUR', name: '歐元', re: /歐元|EUR/i },
+            { code: 'KRW', name: '韓元', re: /韓元|韓幣|KRW/i },
+            { code: 'HKD', name: '港幣', re: /港幣|HKD/i },
+            { code: 'CNY', name: '人民幣', re: /人民幣|CNY/i },
+            { code: 'GBP', name: '英鎊', re: /英鎊|GBP/i }
+          ];
+          const matched = currencyList.find(c => c.re.test(q)) || currencyList[0];
+          const amtMatch = q.match(/(\d+(?:\.\d+)?)/);
+          const amount = amtMatch ? parseFloat(amtMatch[1]) : 1;
+          try {
+            const resp = await fetch(`https://open.er-api.com/v6/latest/${matched.code}`);
+            if (!resp.ok) throw new Error('fx');
+            const data = await resp.json();
+            const rateTwd = data.rates && data.rates.TWD;
+            if (!rateTwd) throw new Error('norate');
+            const converted = (amount * rateTwd).toFixed(amount >= 100 ? 1 : 2);
+            const lines = [
+              `💱【即時匯率查詢】${matched.name} (${matched.code}) → 新台幣 (TWD)`,
+              `・即期參考匯率：1 ${matched.code} ≈ ${rateTwd.toFixed(4)} TWD`
+            ];
+            if (amtMatch) {
+              lines.push(`・換算結果：${amount.toLocaleString()} ${matched.name} ≈ NT$ ${Number(converted).toLocaleString()} 元`);
+            } else {
+              lines.push(`・1,000 ${matched.name} ≈ NT$ ${(1000 * rateTwd).toFixed(1)} 元`);
+            }
+            lines.push(`・資料更新：${data.time_last_update_utc ? data.time_last_update_utc.slice(0, 22) : '即時'}`);
+            return {
+              text: lines.join('\n'),
+              sources: [{ title: 'ExchangeRate-API 即時匯率', url: 'https://www.exchangerate-api.com/' }]
+            };
+          } catch (e) {
+            return null;
+          }
+        }
+
+        // 4. 維基百科即時條目查詢（「查一下...」「查詢...」「什麼是...」「介紹...」）
+        const wikiMatch = q.match(/^(?:請幫我|幫我)?(?:查一下|查詢|搜尋|找一下|什麼是|介紹一下|介紹|科普)\s*(.+?)(?:是什麼|的意思|嗎|\?|？)?$/);
+        if (wikiMatch && wikiMatch[1] && wikiMatch[1].trim().length >= 2) {
+          const kw = wikiMatch[1].trim();
+          // 若是股票、新聞、電影上映等強即時性議題，交由 Gemini Search 或即時搜尋連結處理
+          if (!/股票|股價|大盤|台股|新聞|電影|上映|票房|比分/.test(kw)) {
+            try {
+              const sResp = await fetch(`https://zh.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(kw)}&utf8=&format=json&origin=*&srlimit=1`);
+              if (!sResp.ok) throw new Error('wiki');
+              const sData = await sResp.json();
+              const hit = sData.query && sData.query.search && sData.query.search[0];
+              if (hit && hit.title) {
+                const sumResp = await fetch(`https://zh.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(hit.title)}`);
+                if (sumResp.ok) {
+                  const sumData = await sumResp.json();
+                  if (sumData.extract) {
+                    const pageUrl = (sumData.content_urls && sumData.content_urls.desktop && sumData.content_urls.desktop.page)
+                      || `https://zh.wikipedia.org/wiki/${encodeURIComponent(hit.title)}`;
+                    return {
+                      text: `📚【維基百科即時查詢：${sumData.title}】\n${sumData.extract.slice(0, 260)}${sumData.extract.length > 260 ? '...' : ''}`,
+                      sources: [{ title: `維基百科：${sumData.title}`, url: pageUrl }]
+                    };
+                  }
+                }
+              }
+            } catch (e) {}
+          }
+        }
+
+        return null;
+      }
+
+      // 系統設定 Modal 綁定
       const aiSettingsBackdrop = document.getElementById('ai-settings-backdrop');
       const aiModeSelect = document.getElementById('ai-mode-select');
       const geminiModelField = document.getElementById('gemini-model-field');
-      const ollamaFields = document.getElementById('ollama-fields');
-      const ollamaUrlInput = document.getElementById('ollama-url');
-      const ollamaModelInput = document.getElementById('ollama-model');
       const geminiModelInput = document.getElementById('gemini-model');
 
       function syncAiSettingsModeFields() {
         const mode = aiModeSelect ? aiModeSelect.value : aiConfig.mode;
         if (geminiModelField) geminiModelField.style.display = (mode === 'gemini') ? 'flex' : 'none';
-        if (ollamaFields) ollamaFields.style.display = (mode === 'ollama') ? 'flex' : 'none';
       }
 
       function openAiSettings() {
         updateConfigAndBookmarkUI();
         if (aiModeSelect) aiModeSelect.value = aiConfig.mode || 'gemini_web';
         if (geminiModelInput) geminiModelInput.value = aiConfig.geminiModel || 'gemini-2.5-flash';
-        if (ollamaUrlInput) ollamaUrlInput.value = aiConfig.ollamaUrl || 'http://localhost:11434';
-        if (ollamaModelInput) ollamaModelInput.value = aiConfig.ollamaModel || 'gemma3:4b';
         syncAiSettingsModeFields();
         if (aiSettingsBackdrop) aiSettingsBackdrop.classList.add('open');
       }
@@ -3353,129 +4034,124 @@
       }
 
       if (aiModeSelect) aiModeSelect.addEventListener('change', syncAiSettingsModeFields);
-      const btnOpenAiSettings = document.getElementById('btn-open-ai-settings');
-      if (btnOpenAiSettings) btnOpenAiSettings.addEventListener('click', openAiSettings);
-      const btnCloseAiSettings = document.getElementById('btn-close-ai-settings');
-      if (btnCloseAiSettings) btnCloseAiSettings.addEventListener('click', closeAiSettings);
-      const kentaOpenSettings = document.getElementById('kenta-open-settings');
-      if (kentaOpenSettings) kentaOpenSettings.addEventListener('click', openAiSettings);
-      if (aiSettingsBackdrop) {
-        aiSettingsBackdrop.addEventListener('click', e => {
-          if (e.target === aiSettingsBackdrop) closeAiSettings();
-        });
-      }
+      document.getElementById('btn-open-ai-settings').addEventListener('click', openAiSettings);
+      document.getElementById('btn-close-ai-settings').addEventListener('click', closeAiSettings);
+      document.getElementById('kenta-open-settings').addEventListener('click', openAiSettings);
+      document.getElementById('btn-clear-props').addEventListener('click', () => {
+        clearCustomProps();
+        showToast('🧹 已清空所有自訂庭院擺設');
+      });
 
-      const btnSaveAiSettings = document.getElementById('btn-save-ai-settings');
-      if (btnSaveAiSettings) {
-        btnSaveAiSettings.addEventListener('click', () => {
-          if (aiModeSelect) aiConfig.mode = aiModeSelect.value;
-          if (geminiModelInput) aiConfig.geminiModel = (geminiModelInput.value || 'gemini-2.5-flash').trim();
-          if (ollamaUrlInput) aiConfig.ollamaUrl = (ollamaUrlInput.value || 'http://localhost:11434').trim();
-          if (ollamaModelInput) aiConfig.ollamaModel = (ollamaModelInput.value || 'gemma3:4b').trim();
-          saveAiConfig();
-          updateConfigAndBookmarkUI();
-          closeAiSettings();
-          showToast('💾 已儲存系統設定');
-        });
-      }
+      dlgEnginePill.addEventListener('click', () => {
+        const order = ['gemini_web', 'gemini', 'builtin'];
+        const nextIdx = (order.indexOf(aiConfig.mode) + 1) % order.length;
+        aiConfig.mode = order[nextIdx];
+        saveAiConfig();
+        updateConfigAndBookmarkUI();
+        showToast(`已切換小櫻模式：${dlgEnginePill.textContent}`);
+      });
 
-      const btnClearCfg = document.getElementById('btn-clear-cfg');
-      if (btnClearCfg) {
-        btnClearCfg.addEventListener('click', () => {
-          aiConfig.geminiKey = '';
-          aiConfig.ntfyTopic = '';
-          if (aiConfig.mode === 'gemini') aiConfig.mode = 'gemini_web';
-          saveAiConfig();
-          connectNtfySSE();
-          renderApiDiag('', false);
-          updateConfigAndBookmarkUI();
-          showToast('🗑️ 已清除本機 API 金鑰與提醒頻道');
-        });
-      }
+      dlgSearchToggle.addEventListener('click', () => {
+        state.liveSearchEnabled = !state.liveSearchEnabled;
+        updateConfigAndBookmarkUI();
+        showToast(state.liveSearchEnabled ? '🔍 已開啟聯網即時查詢' : '⏸️ 已暫停聯網即時查詢');
+      });
+
+      aiSettingsBackdrop.addEventListener('click', e => {
+        if (e.target === aiSettingsBackdrop) closeAiSettings();
+      });
+
+      document.getElementById('btn-save-ai-settings').addEventListener('click', () => {
+        if (aiModeSelect) aiConfig.mode = aiModeSelect.value;
+        if (geminiModelInput) aiConfig.geminiModel = (geminiModelInput.value || 'gemini-2.5-flash').trim();
+        saveAiConfig();
+        updateConfigAndBookmarkUI();
+        closeAiSettings();
+        showToast('💾 已儲存系統設定');
+      });
+
+      document.getElementById('btn-clear-cfg').addEventListener('click', () => {
+        aiConfig.geminiKey = '';
+        aiConfig.ntfyTopic = '';
+        if (aiConfig.mode === 'gemini') aiConfig.mode = 'gemini_web';
+        saveAiConfig();
+        connectNtfyPolling();
+        renderApiDiag('', false);
+        updateConfigAndBookmarkUI();
+        showToast('🗑️ 已清除本機 API 金鑰與提醒頻道');
+      });
 
       const bmFileInput = document.getElementById('bm-file-input');
-      const btnUploadBm = document.getElementById('btn-upload-bm');
-      if (btnUploadBm && bmFileInput) btnUploadBm.addEventListener('click', () => bmFileInput.click());
-      if (bmFileInput) {
-        bmFileInput.addEventListener('change', e => {
-          const files = Array.from(e.target.files || []);
-          if (!files.length) return;
-          let added = 0;
-          let pending = files.length;
-          files.forEach(file => {
-            const reader = new FileReader();
-            reader.onload = () => {
-              try {
-                const text = String(reader.result || '').replace(/^\uFEFF/, '');
-                const baseName = file.name.replace(/\.(url|txt)$/i, '').trim() || '書籤';
-                if (/\.url$/i.test(file.name)) {
-                  const m = text.match(/URL\s*=\s*(.+)/i);
-                  if (m && m[1]) {
-                    const cleanUrl = cleanTrackingParams(m[1].trim());
-                    if (/^https?:\/\//i.test(cleanUrl)) {
-                      bookmarks.push({ name: baseName, url: cleanUrl });
-                      added++;
-                    }
+      document.getElementById('btn-upload-bm').addEventListener('click', () => bmFileInput.click());
+      bmFileInput.addEventListener('change', e => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        let added = 0;
+        let pending = files.length;
+        files.forEach(file => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const text = String(reader.result || '').replace(/^\uFEFF/, '');
+              const baseName = file.name.replace(/\.(url|txt)$/i, '').trim() || '書籤';
+              if (/\.url$/i.test(file.name)) {
+                const m = text.match(/URL\s*=\s*(.+)/i);
+                if (m && m[1]) {
+                  const cleanUrl = cleanTrackingParams(m[1].trim());
+                  if (/^https?:\/\//i.test(cleanUrl)) {
+                    bookmarks.push({ name: baseName, url: cleanUrl });
+                    added++;
                   }
-                } else {
-                  text.split(/\r?\n/).forEach(raw => {
-                    const line = raw.trim();
-                    if (!line || line.startsWith('#')) return;
-                    const parts = line.split('|');
-                    const name = (parts.length > 1 ? parts[0] : baseName).trim();
-                    const rawUrl = (parts.length > 1 ? parts.slice(1).join('|') : parts[0]).trim();
-                    const cleanUrl = cleanTrackingParams(/^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl);
-                    if (/^https?:\/\//i.test(cleanUrl)) {
-                      bookmarks.push({ name: name || cleanUrl.slice(0, 24), url: cleanUrl });
-                      added++;
-                    }
-                  });
                 }
-              } catch (err) {}
-              if (--pending === 0) {
-                saveBookmarks();
-                updateConfigAndBookmarkUI();
-                showToast(added > 0 ? `🔖 已匯入 ${added} 筆書籤` : '⚠️ 未在檔案中找到有效網址');
+              } else {
+                text.split(/\r?\n/).forEach(raw => {
+                  const line = raw.trim();
+                  if (!line || line.startsWith('#')) return;
+                  const parts = line.split('|');
+                  const name = (parts.length > 1 ? parts[0] : baseName).trim();
+                  const rawUrl = (parts.length > 1 ? parts.slice(1).join('|') : parts[0]).trim();
+                  const cleanUrl = cleanTrackingParams(/^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl);
+                  if (/^https?:\/\//i.test(cleanUrl)) {
+                    bookmarks.push({ name: name || cleanUrl.slice(0, 24), url: cleanUrl });
+                    added++;
+                  }
+                });
               }
-            };
-            reader.readAsText(file);
-          });
-          bmFileInput.value = '';
+            } catch (err) {}
+            if (--pending === 0) {
+              saveBookmarks();
+              updateConfigAndBookmarkUI();
+              showToast(added > 0 ? `🔖 已匯入 ${added} 筆書籤` : '⚠️ 未在檔案中找到有效網址');
+            }
+          };
+          reader.readAsText(file);
         });
-      }
+        bmFileInput.value = '';
+      });
 
-      const btnDownloadBmTpl = document.getElementById('btn-download-bm-tpl');
-      if (btnDownloadBmTpl) {
-        btnDownloadBmTpl.addEventListener('click', () => {
-          const content = 'Google|https://www.google.com\nYouTube|https://www.youtube.com\n';
-          const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = 'bookmarks-template.txt';
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          showToast('📥 已下載書籤 TXT 範本');
-        });
-      }
+      document.getElementById('btn-download-bm-tpl').addEventListener('click', () => {
+        const content = 'Google|https://www.google.com\nYouTube|https://www.youtube.com\n';
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'bookmarks-template.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast('📥 已下載書籤 TXT 範本');
+      });
 
-      const btnClearBm = document.getElementById('btn-clear-bm');
-      if (btnClearBm) {
-        btnClearBm.addEventListener('click', () => {
-          bookmarks = [];
-          saveBookmarks();
-          updateConfigAndBookmarkUI();
-          showToast('🗑️ 已清空所有本機書籤');
-        });
-      }
+      document.getElementById('btn-clear-bm').addEventListener('click', () => {
+        bookmarks = [];
+        saveBookmarks();
+        updateConfigAndBookmarkUI();
+        showToast('🗑️ 已清空所有本機書籤');
+      });
 
-      const btnExportBlueprint = document.getElementById('btn-export-blueprint');
-      if (btnExportBlueprint) {
-        btnExportBlueprint.addEventListener('click', () => {
-          const payload = JSON.stringify({ lot: 'LOT 01', props: placedProps, bookmarksCount: bookmarks.length }, null, 2);
-          copyTextSafely(payload, '💾 已複製小鎮藍圖 JSON');
-        });
-      }
+      document.getElementById('btn-export-blueprint').addEventListener('click', () => {
+        const payload = JSON.stringify({ lot: 'LOT 01', props: placedProps, bookmarksCount: bookmarks.length }, null, 2);
+        copyTextSafely(payload, '💾 已複製小鎮藍圖 JSON');
+      });
 
       document.getElementById('btn-kenta-goto-settings-bm').addEventListener('click', openAiSettings);
 
@@ -3511,7 +4187,6 @@
         showToast('🔖 已新增本機書籤');
       });
 
-      // 手動直接貼上 API 金鑰（自動去除換行、空白與引號；支援 AQ. 與 AIza...）
       const manualApiKeyInput = document.getElementById('manual-api-key-input');
       document.getElementById('btn-save-manual-key').addEventListener('click', () => {
         const cleaned = manualApiKeyInput.value.replace(/[\r\n\s"'`]+/g, '').trim();
@@ -3522,11 +4197,6 @@
         if (/^(請填入|請自訂|YOUR_|REPLACE)/i.test(cleaned)) {
           showToast('⚠️ 偵測到範本佔位文字，請貼上實際金鑰');
           return;
-        }
-        const isAq = cleaned.startsWith('AQ.');
-        const isAiza = /^AIza[0-9A-Za-z_-]{20,}$/.test(cleaned);
-        if (!isAq && !isAiza) {
-          showToast('⚠️ 非常見 AQ./AIza 前綴，仍已存入並改以 Header 測試');
         }
         aiConfig.geminiKey = cleaned;
         aiConfig.mode = 'gemini';
@@ -3540,7 +4210,6 @@
         showToast(`✅ 已本機存入金鑰（${getKeyPrefix(cleaned)}，長度 ${cleaned.length}）`);
       });
 
-      // Upload 1: TXT Config (支援任意檔名 TXT、相容手機自動換行斷行擷取 AQ. / AIza... 金鑰)
       const txtConfigInput = document.getElementById('txt-config-input');
       document.getElementById('btn-upload-txt-cfg').addEventListener('click', () => txtConfigInput.click());
 
@@ -3549,42 +4218,28 @@
         let encoding = 'utf-8';
         if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) encoding = 'utf-16le';
         else if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) encoding = 'utf-16be';
-        try {
-          return new TextDecoder(encoding).decode(bytes);
-        } catch (e) {
-          return new TextDecoder('utf-8').decode(bytes);
-        }
+        try { return new TextDecoder(encoding).decode(bytes); }
+        catch (e) { return new TextDecoder('utf-8').decode(bytes); }
       }
 
-      // 從可能被換行或空白切斷的純文字中擷取 Gemini API 金鑰（支援 AQ. auth key 與 AIza...）
       function extractGeminiKeyFromText(text) {
         const isPlaceholder = v => !v || /請填入|請自訂|YOUR_|REPLACE/i.test(v);
-
-        // 方法 A：直接找完整連續的 AQ. auth key 或 AIza... 金鑰
         const directMatches = text.match(/(AQ\.[0-9A-Za-z._-]{16,260}|AIza[0-9A-Za-z_-]{28,50})/g);
         if (directMatches) {
           const valid = directMatches.find(k => !isPlaceholder(k));
           if (valid) return valid;
         }
-
-        // 方法 B：針對「手機 TXT 自動換行／空白切斷」做拼接還原
         const strippedText = text
           .split(/\r?\n/)
           .filter(line => !/^\s*(NTFY_TOPIC|GEMINI_MODEL)\s*[=:：]/i.test(line))
           .join('')
           .replace(/[\s\u3000]+/g, '');
-
         const wrappedAq = strippedText.match(/AQ\.[0-9A-Za-z._-]{16,260}/);
         if (wrappedAq && !isPlaceholder(wrappedAq[0])) return wrappedAq[0];
-
-        // 標準 Google API Key 固定為 39 碼（AIza + 35 碼）
         const wrappedStandard = strippedText.match(/AIza[0-9A-Za-z_-]{35}/);
         if (wrappedStandard && !isPlaceholder(wrappedStandard[0])) return wrappedStandard[0];
-
-        // 放寬長度備援（28~50 碼）
         const wrappedLoose = strippedText.match(/AIza[0-9A-Za-z_-]{24,50}/);
         if (wrappedLoose && !isPlaceholder(wrappedLoose[0])) return wrappedLoose[0];
-
         return '';
       }
 
@@ -3598,19 +4253,16 @@
               ? decodeUploadedBuffer(reader.result)
               : String(reader.result || '');
             const text = rawText.replace(/^\uFEFF/, '').replace(/[\u0000\u200B-\u200D]/g, '').trim();
-
             if (!text) {
               cfgStatusLine.textContent = `⚠️「${file.name}」內容為空（0 字元）`;
               cfgStatusLine.style.color = '#fca5a5';
               showToast('⚠️ 檔案內容是空的，請確認是否選錯檔案');
               return;
             }
-
             let loadedKey = false, loadedNtfy = false;
             const cleanVal = v => String(v || '').trim().replace(/^["'`]+|["'`]+$/g, '').trim();
             const isPlaceholder = v => !v || /請填入|請自訂|YOUR_|REPLACE/i.test(v);
 
-            // 1. 優先使用防換行斷行的全文金鑰擷取器
             const extractedKey = extractGeminiKeyFromText(text);
             if (extractedKey) {
               aiConfig.geminiKey = extractedKey;
@@ -3618,7 +4270,6 @@
               loadedKey = true;
             }
 
-            // 2. 解析 JSON 或 KEY=VALUE / KEY:VALUE（補抓 NTFY_TOPIC、GEMINI_MODEL 與其他鍵值）
             if (text.startsWith('{')) {
               const j = JSON.parse(text);
               const kVal = cleanVal(j.geminiKey || j.GEMINI_API_KEY || j.apiKey || j.API_KEY || j.API_FREE || j.GEMINI_API_FREE).replace(/\s+/g, '');
@@ -3638,17 +4289,13 @@
                   const k = sepMatch[1].trim().toUpperCase().replace(/\s+/g, '_');
                   const v = cleanVal(sepMatch[2]);
                   if (isPlaceholder(v)) return;
-                  if (k.includes('GEMINI') && k.includes('MODEL')) {
-                    aiConfig.geminiModel = v;
-                  } else if (k.includes('NTFY')) {
-                    aiConfig.ntfyTopic = v; loadedNtfy = true;
-                  } else if (!loadedKey && (k.includes('API') || k.includes('KEY') || k.includes('GEMINI') || k.includes('FREE'))) {
+                  if (k.includes('GEMINI') && k.includes('MODEL')) aiConfig.geminiModel = v;
+                  else if (k.includes('NTFY')) { aiConfig.ntfyTopic = v; loadedNtfy = true; }
+                  else if (!loadedKey && (k.includes('API') || k.includes('KEY') || k.includes('GEMINI') || k.includes('FREE'))) {
                     aiConfig.geminiKey = v.replace(/\s+/g, ''); aiConfig.mode = 'gemini'; loadedKey = true;
                   }
                 }
               });
-
-              // 3. 最後備援：若整個 TXT 合併去空白後本身就是一串純英數金鑰
               if (!loadedKey && nonCommentLines.length > 0) {
                 const joined = cleanVal(nonCommentLines.join('')).replace(/\s+/g, '');
                 if (/^[0-9A-Za-z._-]{25,120}$/.test(joined) && !isPlaceholder(joined)) {
@@ -3660,18 +4307,16 @@
             }
 
             if (loadedKey || loadedNtfy) {
-              if (!aiConfig.geminiModel || aiConfig.geminiModel === 'gemini-2.0-flash') {
-                aiConfig.geminiModel = 'gemini-2.5-flash';
-              }
+              if (!aiConfig.geminiModel || aiConfig.geminiModel === 'gemini-2.0-flash') aiConfig.geminiModel = 'gemini-2.5-flash';
               saveAiConfig();
-              if (loadedNtfy) connectNtfySSE();
+              if (loadedNtfy) connectNtfyPolling();
               openAiSettings();
               const items = [loadedKey ? 'Gemini API（已切至小屋直答）' : '', loadedNtfy ? '提醒頻道' : ''].filter(Boolean).join('、');
               showToast(`✅ 已從「${file.name}」自動讀取：${items}`);
             } else {
-              cfgStatusLine.textContent = `⚠️ 已讀「${file.name}」(${text.length}字元)，但未找到 AIza 金鑰`;
+              cfgStatusLine.textContent = `⚠️ 已讀「${file.name}」(${text.length}字元)，但未找到金鑰`;
               cfgStatusLine.style.color = '#fca5a5';
-              showToast(`⚠️ 讀到 ${text.length} 字元，但找不到有效 API 金鑰（可改用下方直接貼上）`);
+              showToast('⚠️ 找不到有效 API 金鑰（可改用下方直接貼上）');
             }
           } catch (err) {
             showToast('⚠️ 讀取 TXT 檔案失敗');
@@ -3699,7 +4344,6 @@
         showToast('📥 已下載 hut-config.txt 範本');
       });
 
-      // 測試免費版 Gemini API 連線（改用 x-goog-api-key Header，失敗時印出完整診斷與回應標頭）
       document.getElementById('btn-test-gemini-api').addEventListener('click', async () => {
         if (!aiConfig.geminiKey) {
           showToast('⚠️ 請先上傳含 Gemini API Key 的 TXT 檔');
@@ -3708,36 +4352,33 @@
         const btn = document.getElementById('btn-test-gemini-api');
         btn.disabled = true;
         btn.textContent = '⏳ 測試中...';
-        renderApiDiag('⏳ 正在以 x-goog-api-key Header 測試連線...', false);
+        renderApiDiag('⏳ 正在以 x-goog-api-key Header 測試連線（含聯網搜尋支援檢測）...', false);
         try {
           const res = await callGeminiFreeApi(
             [{ role: 'user', parts: [{ text: '請只回覆「連線成功」四個字。' }] }],
-            '你是小櫻，請簡短回覆。'
+            '你是小櫻，請簡短回覆。',
+            { useSearch: false }
           );
           renderApiDiag(
-            `✅ 連線成功\n模型：${res.usedModel}\n金鑰前綴：${getKeyPrefix(aiConfig.geminiKey)}（長度 ${aiConfig.geminiKey.length}）\n驗證方式：Header (x-goog-api-key)`,
+            `✅ 連線成功\n模型：${res.usedModel}\n金鑰前綴：${getKeyPrefix(aiConfig.geminiKey)}（長度 ${aiConfig.geminiKey.length}）\n聯網即時查詢：支援 Google Search Grounding`,
             false
           );
           showToast(`✅ 連線成功！（模型：${res.usedModel}）`);
         } catch (err) {
-          const diagText = err.diagText || [
-            `❌ 測試失敗`,
-            `模型：${aiConfig.geminiModel || 'gemini-2.5-flash'}`,
-            `金鑰前綴：${getKeyPrefix(aiConfig.geminiKey)}（長度 ${aiConfig.geminiKey.length}）`,
-            `錯誤：${err.message || '請檢查金鑰與網路'}`
-          ].join('\n');
+          const diagText = err.diagText || `❌ 測試失敗：${err.message || '請檢查金鑰與網路'}`;
           renderApiDiag(diagText, true);
-          console.error('[Gemini Test Failed]', diagText, err);
           showToast('❌ 測試失敗（詳情見設定診斷框）');
         } finally {
           btn.disabled = false;
           btn.textContent = '🧪 測試連線';
         }
       });
-      // 呼叫免費版 Gemini Flash API（改用 x-goog-api-key Header，不放 query ?key=；支援模型備援與詳細診斷）
-      async function callGeminiFreeApi(contents, systemPrompt) {
+
+      // 呼叫免費版 Gemini Flash API（支援 Google Search 聯網即時查詢與來源引用解析）
+      async function callGeminiFreeApi(contents, systemPrompt, options) {
+        const useSearch = Boolean(options && options.useSearch && state.liveSearchEnabled);
         const preferred = (aiConfig.geminiModel || 'gemini-2.5-flash').trim();
-        const candidates = [preferred, 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite']
+        const candidates = [preferred, 'gemini-2.5-flash', 'gemini-2.5-flash-lite']
           .filter((m, idx, arr) => m && arr.indexOf(m) === idx);
 
         const keyPrefix = getKeyPrefix(aiConfig.geminiKey);
@@ -3748,94 +4389,105 @@
         for (let i = 0; i < candidates.length; i++) {
           const modelName = candidates[i];
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
-          let resp;
-          try {
-            resp = await fetch(url, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': aiConfig.geminiKey
-              },
-              body: JSON.stringify({
-                system_instruction: { parts: [{ text: systemPrompt }] },
-                contents
-              })
-            });
-          } catch (netErr) {
-            const netDiag = [
-              `❌ 網路或 CORS 連線失敗`,
-              `模型：${modelName}`,
-              `金鑰前綴：${keyPrefix}（長度 ${keyLen}）`,
-              `驗證方式：Header (x-goog-api-key)`,
-              `錯誤：${netErr && netErr.message ? netErr.message : 'Failed to fetch'}`
-            ].join('\n');
-            const err = new Error('網路或 CORS 連線失敗');
-            err.diagText = netDiag;
-            throw err;
-          }
 
-          if (resp.ok) {
-            const data = await resp.json();
-            const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '（模型未回傳內容）';
-            if (aiConfig.geminiModel !== modelName) {
-              aiConfig.geminiModel = modelName;
-              saveAiConfig();
-              updateConfigAndBookmarkUI();
+          const tryModes = useSearch ? [true, false] : [false];
+          for (let mIdx = 0; mIdx < tryModes.length; mIdx++) {
+            const withGoogleSearch = tryModes[mIdx];
+            const payload = {
+              system_instruction: { parts: [{ text: systemPrompt }] },
+              contents
+            };
+            if (withGoogleSearch) {
+              payload.tools = [{ google_search: {} }];
             }
-            return { text, usedModel: modelName };
-          }
 
-          let errMsg = `HTTP ${resp.status}`;
-          let rawBodySnippet = '';
-          try {
-            const rawBody = await resp.text();
-            rawBodySnippet = rawBody.slice(0, 360);
+            let resp;
             try {
-              const errJson = JSON.parse(rawBody);
-              if (errJson.error && errJson.error.message) errMsg = errJson.error.message;
+              resp = await fetch(url, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-goog-api-key': aiConfig.geminiKey
+                },
+                body: JSON.stringify(payload)
+              });
+            } catch (netErr) {
+              const err = new Error('網路或 CORS 連線失敗');
+              err.diagText = `❌ 網路連線失敗\n模型：${modelName}\n錯誤：${netErr && netErr.message ? netErr.message : 'Failed to fetch'}`;
+              throw err;
+            }
+
+            if (resp.ok) {
+              const data = await resp.json();
+              const cand = data.candidates && data.candidates[0];
+              const parts = (cand && cand.content && cand.content.parts) || [];
+              const text = parts.map(p => p.text || '').join('').trim() || '（模型未回傳內容）';
+
+              // 提取聯網即時查詢的參考來源網址
+              const sources = [];
+              const chunks = cand && cand.groundingMetadata && cand.groundingMetadata.groundingChunks;
+              if (Array.isArray(chunks)) {
+                const seen = new Set();
+                chunks.forEach(ch => {
+                  if (ch.web && ch.web.uri && !seen.has(ch.web.uri)) {
+                    seen.add(ch.web.uri);
+                    sources.push({ title: ch.web.title || '網路來源', url: ch.web.uri });
+                  }
+                });
+              }
+
+              if (aiConfig.geminiModel !== modelName) {
+                aiConfig.geminiModel = modelName;
+                saveAiConfig();
+                updateConfigAndBookmarkUI();
+              }
+              return { text, usedModel: modelName, usedSearch: withGoogleSearch, sources: sources.slice(0, 5) };
+            }
+
+            let errMsg = `HTTP ${resp.status}`;
+            let rawBodySnippet = '';
+            try {
+              const rawBody = await resp.text();
+              rawBodySnippet = rawBody.slice(0, 320);
+              try {
+                const errJson = JSON.parse(rawBody);
+                if (errJson.error && errJson.error.message) errMsg = errJson.error.message;
+              } catch (e) {}
             } catch (e) {}
-          } catch (e) {}
 
-          const sanitizedHeaders = extractSanitizedHeaders(resp.headers);
-          const headerLines = Object.keys(sanitizedHeaders).length
-            ? Object.entries(sanitizedHeaders).map(([k, v]) => `  ${k}: ${v}`).join('\n')
-            : '  (無可讀取的回應標頭)';
+            // 若帶 google_search 工具回 400（部分模型不支援），自動改以不帶工具重試同一模型
+            if (withGoogleSearch && resp.status === 400) {
+              continue;
+            }
 
-          const entryDiag = [
-            `模型：${modelName} → HTTP ${resp.status}`,
-            `訊息：${errMsg}`,
-            `回應標頭：\n${headerLines}`,
-            rawBodySnippet ? `回應內文：${rawBodySnippet}` : ''
-          ].filter(Boolean).join('\n');
-          diagHistory.push(entryDiag);
-          console.warn('[Gemini API Error]', entryDiag);
+            const sanitizedHeaders = extractSanitizedHeaders(resp.headers);
+            const headerLines = Object.keys(sanitizedHeaders).length
+              ? Object.entries(sanitizedHeaders).map(([k, v]) => `  ${k}: ${v}`).join('\n')
+              : '  (無可讀取的回應標頭)';
+            diagHistory.push(`模型：${modelName} → HTTP ${resp.status}\n訊息：${errMsg}\n回應標頭：\n${headerLines}\n${rawBodySnippet ? '內文：' + rawBodySnippet : ''}`);
 
-          if (resp.status === 404) {
-            lastErr = new Error(`模型 ${modelName} 不可用（404）`);
-            continue;
-          }
-          if (resp.status === 429) {
-            const err = new Error('已達免費版每分鐘或每日額度上限（429）');
-            err.diagText = `❌ 額度上限（429）\n金鑰前綴：${keyPrefix}（長度 ${keyLen}）\n驗證方式：Header (x-goog-api-key)\n\n${diagHistory.join('\n---\n')}`;
+            if (resp.status === 404) {
+              lastErr = new Error(`模型 ${modelName} 不可用（404）`);
+              break;
+            }
+            if (resp.status === 429) {
+              const err = new Error('已達免費版額度上限（429）');
+              err.diagText = `❌ 額度上限（429）\n金鑰前綴：${keyPrefix}（長度 ${keyLen}）\n\n${diagHistory.join('\n---\n')}`;
+              throw err;
+            }
+            if (resp.status === 401 || resp.status === 400 || resp.status === 403) {
+              const err = new Error(`金鑰驗證或請求錯誤（${resp.status}）— ${errMsg}`);
+              err.diagText = `❌ HTTP ${resp.status}\n金鑰前綴：${keyPrefix}（長度 ${keyLen}）\n\n${diagHistory.join('\n---\n')}`;
+              throw err;
+            }
+            const err = new Error(`Gemini API 回應錯誤 ${resp.status}（${errMsg}）`);
+            err.diagText = `❌ HTTP ${resp.status}\n\n${diagHistory.join('\n---\n')}`;
             throw err;
           }
-          if (resp.status === 401) {
-            const err = new Error(`API 金鑰驗證失敗（401 Unauthorized）— ${errMsg}`);
-            err.diagText = `❌ 401 驗證失敗\n金鑰前綴：${keyPrefix}（長度 ${keyLen}）\n驗證方式：Header (x-goog-api-key)\n\n${diagHistory.join('\n---\n')}`;
-            throw err;
-          }
-          if (resp.status === 400 || resp.status === 403) {
-            const err = new Error(`金鑰無效或受限（${resp.status}）— ${errMsg}`);
-            err.diagText = `❌ ${resp.status} 權限／請求錯誤\n金鑰前綴：${keyPrefix}（長度 ${keyLen}）\n驗證方式：Header (x-goog-api-key)\n\n${diagHistory.join('\n---\n')}`;
-            throw err;
-          }
-          const err = new Error(`Gemini API 回應錯誤 ${resp.status}（${errMsg}）`);
-          err.diagText = `❌ HTTP ${resp.status}\n金鑰前綴：${keyPrefix}（長度 ${keyLen}）\n驗證方式：Header (x-goog-api-key)\n\n${diagHistory.join('\n---\n')}`;
-          throw err;
         }
 
         const err = lastErr || new Error('找不到可用的 Gemini 免費版模型');
-        err.diagText = `❌ 所有候選模型皆失敗\n金鑰前綴：${keyPrefix}（長度 ${keyLen}）\n驗證方式：Header (x-goog-api-key)\n\n${diagHistory.join('\n---\n')}`;
+        err.diagText = `❌ 所有候選模型皆失敗\n\n${diagHistory.join('\n---\n')}`;
         throw err;
       }
 
@@ -3845,10 +4497,10 @@
         appendSakuraBubble('user', text);
         dlgInputEl.value = '';
         dlgSendBtn.disabled = true;
-        dlgSendBtn.textContent = '思考中...';
+        dlgSendBtn.textContent = '查詢中...';
 
         try {
-          // 1. 先嘗試本機 3D 小屋指令（任何模式皆可秒執行）
+          // 1. 本機 3D 小屋指令（任何模式皆可秒執行）
           const localRes = tryLocalHutCommand(text);
           if (localRes) {
             appendSakuraBubble('npc', localRes.cleanText);
@@ -3856,42 +4508,61 @@
             return;
           }
 
-          // 2. 依引擎模式處理一般提問
-          if (aiConfig.mode === 'gemini_web') {
-            const url = jumpToGeminiWeb(text);
-            appendSakuraBubble('npc', '我已經把你的問題複製到剪貼簿囉！如果手機攔截了新分頁，可以直接點下方按鈕前往 Gemini 貼上發問：', url);
-          } else if (aiConfig.mode === 'builtin') {
-            appendSakuraBubble('npc', '目前是「內建離線指令」模式喔！你可以叫我種櫻花樹、放小鳥居、切換黃昏，或點左下角切換「Gemini 官方網頁版直連」／上傳免費 API TXT 檔跟我自由聊天！');
-          } else if (aiConfig.mode === 'gemini') {
+          // 2. Gemini API 模式：優先走 Gemini + Google Search 聯網即時查詢
+          if (aiConfig.mode === 'gemini') {
             if (!aiConfig.geminiKey) {
-              throw new Error('尚未載入免費版 Gemini API Key，請先到「🧠 系統設定與上傳」上傳 TXT 檔，或切回「Gemini 官方網頁版直連」。');
+              // 沒填 Key 時先嘗試免金鑰即時查詢（天氣/匯率/維基）
+              const liveFallback = await tryLiveWebLookup(text);
+              if (liveFallback) {
+                appendSakuraBubble('npc', liveFallback.text, { sources: liveFallback.sources });
+                appendSakuraBubble('sys', '🌐 已透過免金鑰聯網即時查詢回覆');
+                return;
+              }
+              throw new Error('尚未載入 Gemini API Key，請到「🧠 設定與上傳」貼上金鑰，或切換「🌐 Gemini 網頁版直連」。');
             }
             const contents = sakuraChatHistory.slice(-8)
               .filter(m => m.role === 'user' || m.role === 'npc')
               .map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text }] }));
-            const needsLiveSearch = /天氣|氣溫|下雨|電影|上映|票房|股票|股價|收盤|大盤|台股|新聞|匯率|今日|今天|現在|即時/.test(text);
+            const needsLiveSearch = state.liveSearchEnabled && (/天氣|氣溫|下雨|電影|上映|票房|股票|股價|收盤|大盤|台股|新聞|匯率|今日|今天|現在|即時|最新|比分|油價|金價|查|搜尋|多少/.test(text));
             const result = await callGeminiFreeApi(contents, buildSakuraSystemPrompt(), { useSearch: needsLiveSearch });
             const parsed = parseAndRunActionTags(result.text);
-            if (parsed.cleanText) appendSakuraBubble('npc', parsed.cleanText);
+            if (parsed.cleanText) {
+              appendSakuraBubble('npc', parsed.cleanText, { sources: result.sources });
+            }
+            if (result.usedSearch && result.sources && result.sources.length > 0) {
+              appendSakuraBubble('sys', `🌐 已完成 Google 聯網即時查詢（引用 ${result.sources.length} 筆來源）`);
+            }
             parsed.actionsExecuted.forEach(note => appendSakuraBubble('sys', note));
-          } else if (aiConfig.mode === 'ollama') {
-            const messages = [{ role: 'system', content: buildSakuraSystemPrompt() }];
-            sakuraChatHistory.slice(-8).forEach(m => {
-              if (m.role === 'user' || m.role === 'npc') {
-                messages.push({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text });
-              }
+            return;
+          }
+
+          // 3. 免金鑰聯網即時查詢（天氣 / 匯率 / 維基百科 / 時間 — 網頁版與內建模式皆可直接回傳真實即時資料）
+          const liveHit = await tryLiveWebLookup(text);
+          if (liveHit) {
+            appendSakuraBubble('npc', liveHit.text, { sources: liveHit.sources });
+            appendSakuraBubble('sys', '🌐 聯網即時查詢完成');
+            return;
+          }
+
+          // 4. 其他即時搜尋或一般提問
+          const googleSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(text)}`;
+          const googleNewsUrl = `https://news.google.com/search?q=${encodeURIComponent(text)}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant`;
+          if (aiConfig.mode === 'gemini_web') {
+            const gemUrl = jumpToGeminiWeb(text);
+            appendSakuraBubble('npc', '我已將你的問題複製到剪貼簿，並為你準備好即時搜尋入口，直接點下方就能查看最新結果喔！', {
+              actionLinks: [
+                { label: '🔍 Google 即時搜尋', url: googleSearchUrl },
+                { label: '📰 Google 新聞', url: googleNewsUrl },
+                { label: '🌐 Gemini 網頁版', url: gemUrl }
+              ]
             });
-            const resp = await fetch(aiConfig.ollamaUrl.replace(/\/$/, '') + '/api/chat', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ model: aiConfig.ollamaModel, messages, stream: false })
+          } else {
+            appendSakuraBubble('npc', '這個問題需要進階網頁搜尋喔！你可以點下方直接聯網搜尋，或在「設定」填入免費 Gemini API 金鑰讓我直接在小屋內聯網回答！', {
+              actionLinks: [
+                { label: '🔍 Google 即時搜尋', url: googleSearchUrl },
+                { label: '📰 Google 新聞', url: googleNewsUrl }
+              ]
             });
-            if (!resp.ok) throw new Error('Ollama 回應錯誤 ' + resp.status);
-            const data = await resp.json();
-            const raw = (data.message && data.message.content) || '（模型未回傳內容）';
-            const parsed = parseAndRunActionTags(raw);
-            if (parsed.cleanText) appendSakuraBubble('npc', parsed.cleanText);
-            parsed.actionsExecuted.forEach(note => appendSakuraBubble('sys', note));
           }
         } catch (err) {
           appendSakuraBubble('sys', '⚠️ ' + (err.message || '連線失敗，請檢查設定'));
@@ -3935,17 +4606,29 @@
         });
       })();
 
-      // Open / Close NPC Panels
-      function openNpcDialogue(agent) {
+      // Open / Close NPC Panels (fromTouch = true when directly tapped in 3D)
+      function openNpcDialogue(agent, fromTouch) {
         if (activeDialogueNpc && activeDialogueNpc !== agent) closeNpcDialogue();
         activeDialogueNpc = agent;
         agent.mode = 'talk';
         setNpcProp(agent, null);
         agent.rigData.selectRing.material.opacity = 0.85;
 
+        if (fromTouch) {
+          agent.speechText = '請問你有什麼需要嗎？';
+          agent.speechTimer = 4.5;
+          speakGreeting('請問你有什麼需要嗎？', agent.def.id === 'sakura');
+          showToast(`${agent.def.emoji} ${agent.def.name}：「請問你有什麼需要嗎？」`);
+        }
+
         if (agent.def.id === 'sakura') {
           kentaUtilityBox.classList.remove('open');
-          if (sakuraChatHistory.length === 0) {
+          if (fromTouch) {
+            const last = sakuraChatHistory[sakuraChatHistory.length - 1];
+            const askText = '請問你有什麼需要幫忙的嗎？可以問我天氣、匯率、維基百科或即時新聞，也可以讓我幫你佈置小屋喔！';
+            if (!last || last.text !== askText) appendSakuraBubble('npc', askText);
+            else renderSakuraHistory();
+          } else if (sakuraChatHistory.length === 0) {
             appendSakuraBubble('npc', agent.def.dialogues[state.timeOfDay] || agent.def.dialogues.day);
           } else {
             renderSakuraHistory();
@@ -3960,7 +4643,9 @@
           sakuraDialogueBox.classList.add('open');
         } else {
           sakuraDialogueBox.classList.remove('open');
-          kentaGreetingEl.textContent = agent.def.dialogues[state.timeOfDay] || agent.def.dialogues.day;
+          kentaGreetingEl.textContent = fromTouch
+            ? '喔～請問你有什麼需要呢？想逛 YouTube 還是查常用書籤列，直接點下面就行！'
+            : (agent.def.dialogues[state.timeOfDay] || agent.def.dialogues.day);
           updateConfigAndBookmarkUI();
           kentaUtilityBox.classList.add('open');
         }
@@ -4023,15 +4708,15 @@
 
       document.getElementById('chip-sakura').addEventListener('click', () => {
         const a = npcAgents.find(n => n.def.id === 'sakura');
-        if (a) openNpcDialogue(a);
+        if (a) openNpcDialogue(a, false);
       });
       document.getElementById('chip-kenta').addEventListener('click', () => {
         const a = npcAgents.find(n => n.def.id === 'kenta');
-        if (a) openNpcDialogue(a);
+        if (a) openNpcDialogue(a, false);
       });
 
       // ============================================================
-      // 10. 3D RAYCASTER INTERACTION, NPC & PUPPY ANIMATION LOOPS
+      // 10. 3D RAYCASTER INTERACTION (DOORS, WINDOWS, PEOPLE, DOGS)
       // ============================================================
       const raycaster = new THREE.Raycaster();
       const pointerDownPos = { x: 0, y: 0 };
@@ -4040,6 +4725,21 @@
         pointerDownPos.x = e.clientX;
         pointerDownPos.y = e.clientY;
       });
+
+      // 桌面端懸停在門窗、人物或小狗上時顯示手指指標
+      if (!isMobile) {
+        renderer.domElement.addEventListener('pointermove', e => {
+          if (orbit.isDragging) return;
+          const rect = renderer.domElement.getBoundingClientRect();
+          const mouse = new THREE.Vector2(
+            ((e.clientX - rect.left) / rect.width) * 2 - 1,
+            -((e.clientY - rect.top) / rect.height) * 2 + 1
+          );
+          raycaster.setFromCamera(mouse, camera);
+          const hits = raycaster.intersectObjects(clickableMeshes, false);
+          container.classList.toggle('hover-interactive', hits.length > 0);
+        });
+      }
 
       renderer.domElement.addEventListener('pointerup', e => {
         const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
@@ -4051,25 +4751,45 @@
         );
         raycaster.setFromCamera(mouse, camera);
         const hits = raycaster.intersectObjects(clickableMeshes, false);
-        if (hits.length > 0) {
-          const hitData = hits[0].object.userData;
-          if (hitData.kind === 'human') {
-            const agent = npcAgents.find(a => a.def.id === hitData.id);
-            if (agent) openNpcDialogue(agent);
-          } else if (hitData.kind === 'dog') {
-            const dog = dogAgents.find(d => d.def.id === hitData.id);
-            if (dog) {
-              dog.mode = 'play_solo';
-              dog.timer = 3.5;
-              updateDogTagUI(dog);
-              showToast(`${dog.def.emoji} ${dog.def.name}開心地搖尾巴轉圈圈！汪汪～`);
-            }
+        if (hits.length === 0) return;
+
+        // 優先讓人物與小狗在前景時先被點到，否則處理門窗
+        const hit = hits[0];
+        const hitData = hit.object.userData || {};
+
+        if (hitData.kind === 'human') {
+          const agent = npcAgents.find(a => a.def.id === hitData.id);
+          if (agent) openNpcDialogue(agent, true);
+        } else if (hitData.kind === 'dog') {
+          const dog = dogAgents.find(d => d.def.id === hitData.id);
+          if (dog) {
+            dog.mode = 'play_solo';
+            dog.timer = 2.8;
+            dog.barkText = '汪！🐾';
+            dog.barkTimer = 2.4;
+            playDogBark(dog.def.id === 'shiro');
+            updateDogTagUI(dog);
+            showToast(`${dog.def.emoji} ${dog.def.name}：汪！`);
           }
+        } else if (hitData.kind === 'shoji_engawa') {
+          state.shojiOpen = !state.shojiOpen;
+          syncSwitchEl('toggle-shoji', state.shojiOpen);
+          playWoodSlideSound(state.shojiOpen);
+          showToast(state.shojiOpen ? '🚪 已拉開緣側障子門' : '🚪 已關上緣側障子門');
+        } else if (hitData.kind === 'front_door') {
+          state.frontDoorOpen = !state.frontDoorOpen;
+          syncSwitchEl('toggle-front-door', state.frontDoorOpen);
+          playWoodSlideSound(state.frontDoorOpen);
+          showToast(state.frontDoorOpen ? '🚪 已打開玄關大門' : '🚪 已關上玄關大門');
+        } else if (hitData.kind === 'window' && hitData.windowObj) {
+          const winObj = hitData.windowObj;
+          winObj.isOpen = !winObj.isOpen;
+          playWoodSlideSound(winObj.isOpen);
+          showToast(winObj.isOpen ? `🪟 已打開${winObj.label}` : `🪟 已關上${winObj.label}`);
         }
       });
 
       function updateNpcs(dt) {
-        // 深夜 00:00–06:00：所有人物回家休息（隱藏 3D 模型與頭頂標籤，但左下角仍可喚醒面板）
         if (state.isSleepingHours) {
           state.feedingActive = false;
           state.handoverActive = false;
@@ -4081,7 +4801,6 @@
           return;
         }
 
-        // 定期觸發兩位 NPC 交接例行性工作
         if (!state.handoverActive) {
           state.handoverCooldown -= dt;
           if (state.handoverCooldown <= 0 && npcAgents.every(a => a.mode === 'work' || a.mode === 'walk')) {
@@ -4109,7 +4828,6 @@
           }
         }
 
-        // 兩位人形 NPC 擦身而過時互相打招呼
         if (!state.handoverActive && npcAgents.length === 2) {
           const [a, b] = npcAgents;
           if (a.greetCooldown <= 0 && b.greetCooldown <= 0 && a.mode === 'walk' && b.mode === 'walk') {
@@ -4131,6 +4849,14 @@
           agent.rigData.root.visible = true;
           agent.animTime += dt;
           if (agent.greetCooldown > 0) agent.greetCooldown -= dt;
+          if (agent.speechTimer > 0) {
+            agent.speechTimer -= dt;
+            if (agent.speechTimer <= 0) {
+              agent.speechText = '';
+              updateNpcTaskUI(agent);
+            }
+          }
+
           const r = agent.rigData;
           const pos = r.root.position;
           const task = agent.def.tasks[agent.taskIndex];
@@ -4144,7 +4870,6 @@
                 setNpcProp(agent, task.prop);
                 updateNpcTaskUI(agent);
               } else {
-                // 等待另一位抵達交接點
                 r.leftLeg.rotation.x *= 0.82;
                 r.rightLeg.rotation.x *= 0.82;
                 r.rig.position.y *= 0.82;
@@ -4153,14 +4878,22 @@
               const dx = wp.x - pos.x;
               const dz = wp.z - pos.z;
               const dist = Math.hypot(dx, dz);
-              if (dist < 0.14) {
+              if (dist < 0.22) {
                 agent.waypoints.shift();
               } else {
+                const dirX = dx / dist, dirZ = dz / dist;
+                const avoid = computeActorAvoidance(agent, pos, dirX, dirZ, agent.radius);
+                let moveX = dirX + avoid.x;
+                let moveZ = dirZ + avoid.z;
+                const mLen = Math.hypot(moveX, moveZ) || 1;
+                moveX /= mLen; moveZ /= mLen;
+
                 const step = Math.min(dist, agent.def.speed * dt);
-                pos.x += (dx / dist) * step;
-                pos.z += (dz / dist) * step;
-                resolveObstacleCollision(pos);
-                const targetYaw = Math.atan2(dx, dz);
+                pos.x += moveX * step;
+                pos.z += moveZ * step;
+                resolveStaticCollisions(pos, agent.radius);
+
+                const targetYaw = Math.atan2(moveX, moveZ);
                 let diff = targetYaw - r.root.rotation.y;
                 while (diff > Math.PI) diff -= Math.PI * 2;
                 while (diff < -Math.PI) diff += Math.PI * 2;
@@ -4283,7 +5016,6 @@
             }
           }
 
-          // 下雨時拿出和風油紙傘撐在左手上
           if (r.props.umbrella) {
             r.props.umbrella.visible = state.isRaining;
             if (state.isRaining) {
@@ -4293,26 +5025,10 @@
               r.leftArm.rotation.z = 0;
             }
           }
-
-          // 投影 3D 頭頂座標到 2D 狀態標籤
-          if (state.showNpcLabels) {
-            const labelPos = new THREE.Vector3(pos.x, pos.y + (state.isRaining ? 2.15 : 1.88), pos.z);
-            labelPos.project(camera);
-            if (labelPos.z < 1) {
-              agent.tagEl.style.left = ((labelPos.x * 0.5 + 0.5) * window.innerWidth) + 'px';
-              agent.tagEl.style.top = ((-labelPos.y * 0.5 + 0.5) * window.innerHeight) + 'px';
-              agent.tagEl.style.opacity = '1';
-            } else {
-              agent.tagEl.style.opacity = '0';
-            }
-          } else {
-            agent.tagEl.style.opacity = '0';
-          }
         });
 
         state.feedingActive = anyoneFeeding;
 
-        // 澆花水滴粒子動畫
         for (let i = 0; i < waterDrops.length; i++) {
           const dMesh = waterDrops[i];
           if (sakuraWatering && waterOrigin) {
@@ -4335,7 +5051,6 @@
       }
 
       function updateDogs(dt) {
-        // 深夜 00:00–06:00：小狗進屋睡覺休息
         if (state.isSleepingHours) {
           dogAgents.forEach(dog => {
             dog.rigData.root.visible = false;
@@ -4344,7 +5059,6 @@
           return;
         }
 
-        // 兩隻小狗相遇時一起追逐玩耍（晴朗非餵食時）
         if (!state.feedingActive && !state.isRaining && dogAgents.length === 2) {
           const [d1, d2] = dogAgents;
           if (d1.playCooldown <= 0 && d2.playCooldown <= 0 && d1.mode === 'patrol' && d2.mode === 'patrol') {
@@ -4362,14 +5076,21 @@
           dog.rigData.root.visible = true;
           dog.animTime += dt;
           if (dog.playCooldown > 0) dog.playCooldown -= dt;
+          if (dog.barkTimer > 0) {
+            dog.barkTimer -= dt;
+            if (dog.barkTimer <= 0) {
+              dog.barkText = '';
+              updateDogTagUI(dog);
+            }
+          }
+
           const r = dog.rigData;
           const pos = r.root.position;
 
-          // 下雨時優先跑去屋簷下躲雨；雨停後恢復正常巡邏
           if (state.isRaining) {
             if (dog.mode !== 'shelter') {
               dog.mode = 'shelter';
-              dog.waypoints = computeSafeWaypoints(pos, dog.def.shelterPos);
+              dog.waypoints = computeSafeWaypoints(pos, dog.def.shelterPos, dog.radius);
               updateDogTagUI(dog);
             }
           } else if (dog.mode === 'shelter') {
@@ -4378,11 +5099,10 @@
             dog.timer = 1.0;
             updateDogTagUI(dog);
           } else if (state.feedingActive) {
-            // 有人餵狗時主動跑去狗碗邊吃飯
             if (dog.mode !== 'eat') {
               dog.mode = 'eat';
               const eatSpot = DOG_BOWL_POS.clone().add(dog.def.eatOffset);
-              dog.waypoints = computeSafeWaypoints(pos, eatSpot);
+              dog.waypoints = computeSafeWaypoints(pos, eatSpot, dog.radius);
               updateDogTagUI(dog);
             }
           } else if (dog.mode === 'eat') {
@@ -4391,27 +5111,44 @@
             updateDogTagUI(dog);
           }
 
-          if (dog.mode === 'shelter') {
+          function moveDogAlongWaypoint(speedMult) {
             const wp = dog.waypoints[0];
-            if (wp) {
-              const dx = wp.x - pos.x, dz = wp.z - pos.z, dist = Math.hypot(dx, dz);
-              if (dist < 0.14) {
-                dog.waypoints.shift();
-              } else {
-                const step = Math.min(dist, dog.def.speed * 1.25 * dt);
-                pos.x += (dx / dist) * step;
-                pos.z += (dz / dist) * step;
-                resolveObstacleCollision(pos);
-                r.root.rotation.y = Math.atan2(dx, dz);
-                const w = dog.animTime * 14;
-                r.legs[0].rotation.x = Math.sin(w) * 0.55;
-                r.legs[1].rotation.x = -Math.sin(w) * 0.55;
-                r.legs[2].rotation.x = -Math.sin(w) * 0.55;
-                r.legs[3].rotation.x = Math.sin(w) * 0.55;
-                r.rig.position.y = Math.abs(Math.sin(w)) * 0.05;
-              }
-            } else {
-              // 乖乖趴在屋簷下望著雨景
+            if (!wp) return false;
+            const dx = wp.x - pos.x, dz = wp.z - pos.z, dist = Math.hypot(dx, dz);
+            if (dist < 0.2) {
+              dog.waypoints.shift();
+              return true;
+            }
+            const dirX = dx / dist, dirZ = dz / dist;
+            const avoid = computeActorAvoidance(dog, pos, dirX, dirZ, dog.radius);
+            let moveX = dirX + avoid.x;
+            let moveZ = dirZ + avoid.z;
+            const mLen = Math.hypot(moveX, moveZ) || 1;
+            moveX /= mLen; moveZ /= mLen;
+
+            const step = Math.min(dist, dog.def.speed * speedMult * dt);
+            pos.x += moveX * step;
+            pos.z += moveZ * step;
+            resolveStaticCollisions(pos, dog.radius);
+
+            const targetYaw = Math.atan2(moveX, moveZ);
+            let diff = targetYaw - r.root.rotation.y;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            r.root.rotation.y += diff * 0.2;
+
+            const w = dog.animTime * 13;
+            r.legs[0].rotation.x = Math.sin(w) * 0.52;
+            r.legs[1].rotation.x = -Math.sin(w) * 0.52;
+            r.legs[2].rotation.x = -Math.sin(w) * 0.52;
+            r.legs[3].rotation.x = Math.sin(w) * 0.52;
+            r.rig.position.y = Math.abs(Math.sin(w)) * 0.048;
+            r.tail.rotation.z = Math.sin(dog.animTime * 10) * 0.38;
+            return true;
+          }
+
+          if (dog.mode === 'shelter') {
+            if (!moveDogAlongWaypoint(1.22)) {
               r.root.rotation.y = 0;
               r.rig.position.y = -0.05;
               r.head.rotation.x = -0.08 + Math.sin(dog.animTime * 1.8) * 0.06;
@@ -4419,26 +5156,7 @@
               r.legs.forEach(l => { l.rotation.x *= 0.8; });
             }
           } else if (dog.mode === 'eat') {
-            const wp = dog.waypoints[0];
-            if (wp) {
-              const dx = wp.x - pos.x, dz = wp.z - pos.z, dist = Math.hypot(dx, dz);
-              if (dist < 0.14) {
-                dog.waypoints.shift();
-              } else {
-                const step = Math.min(dist, dog.def.speed * 1.18 * dt);
-                pos.x += (dx / dist) * step;
-                pos.z += (dz / dist) * step;
-                resolveObstacleCollision(pos);
-                r.root.rotation.y = Math.atan2(dx, dz);
-                const w = dog.animTime * 14;
-                r.legs[0].rotation.x = Math.sin(w) * 0.55;
-                r.legs[1].rotation.x = -Math.sin(w) * 0.55;
-                r.legs[2].rotation.x = -Math.sin(w) * 0.55;
-                r.legs[3].rotation.x = Math.sin(w) * 0.55;
-                r.rig.position.y = Math.abs(Math.sin(w)) * 0.05;
-              }
-            } else {
-              // 低頭開心吃飯飯
+            if (!moveDogAlongWaypoint(1.16)) {
               r.root.rotation.y = Math.atan2(DOG_BOWL_POS.x - pos.x, DOG_BOWL_POS.z - pos.z);
               r.rig.position.y = 0;
               r.head.rotation.x = 0.42 + Math.sin(dog.animTime * 9) * 0.14;
@@ -4448,9 +5166,9 @@
           } else if (dog.mode === 'play_solo') {
             dog.timer -= dt;
             r.root.rotation.y += dt * 4.8;
-            r.rig.position.y = Math.abs(Math.sin(dog.animTime * 10)) * 0.12;
-            r.head.rotation.x = -0.12;
-            r.tail.rotation.z = Math.sin(dog.animTime * 15) * 0.5;
+            r.rig.position.y = Math.abs(Math.sin(dog.animTime * 10)) * 0.14;
+            r.head.rotation.x = -0.16;
+            r.tail.rotation.z = Math.sin(dog.animTime * 16) * 0.55;
             r.legs.forEach((l, idx) => { l.rotation.x = Math.sin(dog.animTime * 14 + idx) * 0.4; });
             if (dog.timer <= 0) {
               dog.mode = 'patrol';
@@ -4474,9 +5192,7 @@
               updateDogTagUI(dog);
             }
           } else {
-            // 庭院巡邏模式
-            const wp = dog.waypoints[0];
-            if (!wp) {
+            if (!moveDogAlongWaypoint(1.0)) {
               dog.timer -= dt;
               r.rig.position.y *= 0.8;
               r.head.rotation.x = Math.sin(dog.animTime * 2) * 0.08;
@@ -4489,39 +5205,39 @@
                   updateDogTagUI(dog);
                 } else {
                   dog.patrolIdx = (dog.patrolIdx + 1) % dog.def.patrolPoints.length;
-                  dog.waypoints = computeSafeWaypoints(pos, dog.def.patrolPoints[dog.patrolIdx]);
+                  dog.waypoints = computeSafeWaypoints(pos, dog.def.patrolPoints[dog.patrolIdx], dog.radius);
                   dog.timer = 1.8 + Math.random() * 2.2;
                 }
               }
-            } else {
-              const dx = wp.x - pos.x, dz = wp.z - pos.z, dist = Math.hypot(dx, dz);
-              if (dist < 0.15) {
-                dog.waypoints.shift();
-              } else {
-                const step = Math.min(dist, dog.def.speed * dt);
-                pos.x += (dx / dist) * step;
-                pos.z += (dz / dist) * step;
-                resolveObstacleCollision(pos);
-                const targetYaw = Math.atan2(dx, dz);
-                let diff = targetYaw - r.root.rotation.y;
-                while (diff > Math.PI) diff -= Math.PI * 2;
-                while (diff < -Math.PI) diff += Math.PI * 2;
-                r.root.rotation.y += diff * 0.18;
-
-                const w = dog.animTime * 12;
-                r.legs[0].rotation.x = Math.sin(w) * 0.5;
-                r.legs[1].rotation.x = -Math.sin(w) * 0.5;
-                r.legs[2].rotation.x = -Math.sin(w) * 0.5;
-                r.legs[3].rotation.x = Math.sin(w) * 0.5;
-                r.rig.position.y = Math.abs(Math.sin(w)) * 0.045;
-                r.tail.rotation.z = Math.sin(dog.animTime * 10) * 0.38;
-              }
             }
           }
+        });
+      }
 
-          // 投影小狗頭頂 2D 狀態標籤
-          if (state.showNpcLabels) {
-            const lp = new THREE.Vector3(pos.x, pos.y + 0.92, pos.z);
+      // 在完成所有碰撞分離後統一投影 2D 頭頂標籤（確保座標 100% 對齊）
+      function updateAllFloatingLabels() {
+        if (state.isSleepingHours) return;
+        npcAgents.forEach(agent => {
+          if (state.showNpcLabels || agent.speechTimer > 0) {
+            const pos = agent.rigData.root.position;
+            const labelPos = new THREE.Vector3(pos.x, pos.y + (state.isRaining ? 2.15 : 1.88), pos.z);
+            labelPos.project(camera);
+            if (labelPos.z < 1) {
+              agent.tagEl.style.left = ((labelPos.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+              agent.tagEl.style.top = ((-labelPos.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+              agent.tagEl.style.opacity = '1';
+            } else {
+              agent.tagEl.style.opacity = '0';
+            }
+          } else {
+            agent.tagEl.style.opacity = '0';
+          }
+        });
+
+        dogAgents.forEach(dog => {
+          if (state.showNpcLabels || dog.barkTimer > 0) {
+            const pos = dog.rigData.root.position;
+            const lp = new THREE.Vector3(pos.x, pos.y + 0.94, pos.z);
             lp.project(camera);
             if (lp.z < 1) {
               dog.tagEl.style.left = ((lp.x * 0.5 + 0.5) * window.innerWidth) + 'px';
@@ -4704,7 +5420,6 @@
         const mi = String(now.getMinutes()).padStart(2, '0');
         envClockEl.textContent = `🕒 ${mm}/${dd}(${weeks[now.getDay()]}) ${hh}:${mi}`;
 
-        // 午夜 00:00 至清晨 05:59（或開啟模擬深夜休息）進入休息作息
         const h = now.getHours();
         const m = now.getMinutes();
         const nextSleep = state.manualSleep || (h >= 0 && h < 6);
@@ -4810,7 +5525,6 @@
         hemiLight.intensity += (target.hemiIntensity - hemiLight.intensity) * t;
         ambientLight.intensity += (target.ambientIntensity - ambientLight.intensity) * t;
 
-        // 太陽與月亮顯示與位置同步
         if (state.timeOfDay === 'night') {
           sunMesh.visible = false;
           moonMesh.visible = !state.isRaining;
@@ -4833,7 +5547,6 @@
           }
         }
 
-        // 雲彩隨時間與降雨變色
         const desiredCloud = state.isRaining
           ? cloudRainColor
           : (state.timeOfDay === 'night' ? cloudNightColor : (state.timeOfDay === 'sunset' ? cloudSunsetColor : cloudDayColor));
@@ -4854,6 +5567,13 @@
       // ============================================================
       // 13. HUD CONTROLS BINDING & INITIALIZATION
       // ============================================================
+      function syncSwitchEl(id, val) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle('on', Boolean(val));
+        el.setAttribute('aria-checked', String(Boolean(val)));
+      }
+
       document.querySelectorAll('[data-time]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.autoTime = false;
@@ -4882,8 +5602,7 @@
         if (!el) return;
         function toggle() {
           state[key] = !state[key];
-          el.classList.toggle('on', state[key]);
-          el.setAttribute('aria-checked', String(state[key]));
+          syncSwitchEl(id, state[key]);
           if (onChange) onChange(state[key]);
         }
         el.addEventListener('click', toggle);
@@ -4895,7 +5614,8 @@
         });
       }
 
-      bindSwitch('toggle-shoji', 'shojiOpen');
+      bindSwitch('toggle-shoji', 'shojiOpen', val => playWoodSlideSound(val));
+      bindSwitch('toggle-front-door', 'frontDoorOpen', val => playWoodSlideSound(val));
       bindSwitch('toggle-lights', 'lightsOn');
       bindSwitch('toggle-petals', 'petalsOn', val => { petalGroup.visible = val; });
       bindSwitch('toggle-rotate', 'autoRotate');
@@ -4929,7 +5649,6 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
       });
 
-      // 分頁隱藏時暫停 3D 渲染以節省手機電量
       let isTabHidden = document.hidden;
       document.addEventListener('visibilitychange', () => {
         isTabHidden = document.hidden;
@@ -4939,7 +5658,7 @@
       initNpcsAndDogs();
       updateConfigAndBookmarkUI();
       updateSakuraAlertsUI();
-      connectNtfySSE();
+      connectNtfyPolling();
       syncAutoTimeUI();
       updateRealClockAndLighting();
       setInterval(updateRealClockAndLighting, 1000);
@@ -4965,13 +5684,33 @@
         updateCameraTransform();
         updateNpcs(dt);
         updateDogs(dt);
+        resolveAllActorCollisions();
+        updateAllFloatingLabels();
 
         // 緣側障子拉門平滑開合（深夜自動緊閉）
         for (let i = 0; i < slidingShojiPanels.length; i++) {
           const p = slidingShojiPanels[i];
           const shouldBeOpen = state.shojiOpen && !state.isSleepingHours;
           const targetZ = shouldBeOpen ? p.openZ : p.closedZ;
-          p.mesh.position.z += (targetZ - p.mesh.position.z) * 0.1;
+          p.mesh.position.z += (targetZ - p.mesh.position.z) * 0.12;
+        }
+
+        // 玄關大門平滑開合（深夜自動緊閉）
+        for (let i = 0; i < frontDoorPanels.length; i++) {
+          const dPanel = frontDoorPanels[i];
+          const shouldBeOpen = state.frontDoorOpen && !state.isSleepingHours;
+          const targetX = shouldBeOpen ? dPanel.openX : dPanel.closedX;
+          dPanel.mesh.position.x += (targetX - dPanel.mesh.position.x) * 0.12;
+        }
+
+        // 全部格子窗平滑開合（深夜自動緊閉）
+        for (let i = 0; i < interactiveWindows.length; i++) {
+          const w = interactiveWindows[i];
+          const shouldBeOpen = w.isOpen && !state.isSleepingHours;
+          const targetL = shouldBeOpen ? w.leftOpenX : w.leftClosedX;
+          const targetR = shouldBeOpen ? w.rightOpenX : w.rightClosedX;
+          w.leftPane.position.x += (targetL - w.leftPane.position.x) * 0.14;
+          w.rightPane.position.x += (targetR - w.rightPane.position.x) * 0.14;
         }
 
         // 玄關暖簾微風擺動

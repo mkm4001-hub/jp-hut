@@ -1173,7 +1173,7 @@
     </form>
 
     <div class="dialogue-footer-bar">
-      <button id="dlg-engine-pill" class="engine-pill" type="button" title="切換 Gemini 網頁版或 API 模式">🌐 Gemini 官方網頁版直連</button>
+      <button id="dlg-engine-pill" class="engine-pill" type="button" title="點擊切換小櫻 AI 引擎">🌐 Gemini 官方網頁版直連</button>
       <div style="display:flex;gap:5px;flex-wrap:wrap;">
         <button id="dlg-jump-gemini" class="dlg-btn gemini-btn" type="button">🌐 轉問 Gemini</button>
         <button id="dlg-copy-log" class="dlg-btn" type="button">📋 複製摘要</button>
@@ -1183,28 +1183,16 @@
     </div>
   </div>
 
-  <!-- 健太伯專屬 3 項捷徑管家面板（無 Gemini / 無 AI 聊天框） -->
+  <!-- 健太伯專屬捷徑管家面板（無 Gemini / 無 AI 聊天框） -->
   <div id="kenta-utility-box" class="kenta-utility-box" role="dialog" aria-label="健太伯捷徑管家面板">
     <div class="dialogue-header">
       <span class="dialogue-name-pill" style="background:#4c82b8;">🍵 健太伯（茶道匠人 &amp; 捷徑管家）</span>
       <span id="kenta-status" class="dialogue-status">在鹿威水鉢旁聽水聲</span>
     </div>
-    <div id="kenta-greeting" class="kenta-greeting">哈哈，歡迎來一號地喝杯抹茶！需要開巨鯨系統、逛 YouTube 還是查常用書籤列呢？</div>
+    <div id="kenta-greeting" class="kenta-greeting">哈哈，歡迎來一號地喝杯抹茶！需要逛 YouTube 還是查常用書籤列呢？</div>
 
     <div class="kenta-boxes-stack">
-      <!-- 功能框 1：巨鯨系統純捷徑 -->
-      <div class="kenta-card">
-        <div class="kenta-card-head" style="margin-bottom:0;">
-          <span class="kenta-card-title">🐋 巨鯨系統</span>
-          <button id="btn-kenta-whale-open" class="portal-btn whale" type="button">開啟巨鯨系統網頁</button>
-        </div>
-        <div id="kenta-whale-hint" class="kenta-hint-row" style="margin-top:6px;display:none;">
-          <span>尚未上傳巨鯨系統網址</span>
-          <button id="btn-kenta-goto-settings-whale" class="dlg-btn" type="button">前往上傳 TXT</button>
-        </div>
-      </div>
-
-      <!-- 功能框 2：YouTube 搜尋與開啟 -->
+      <!-- 功能框 1：YouTube 搜尋與開啟 -->
       <div class="kenta-card">
         <div class="kenta-card-head">
           <span class="kenta-card-title">▶️ YouTube</span>
@@ -1216,7 +1204,7 @@
         </div>
       </div>
 
-      <!-- 功能框 3：Chrome 常用書籤列 -->
+      <!-- 功能框 2：Chrome 常用書籤列 -->
       <div class="kenta-card">
         <div class="kenta-card-head">
           <span class="kenta-card-title">🔖 Chrome 書籤列</span>
@@ -1252,19 +1240,19 @@
         <button id="btn-close-ai-settings" class="dlg-btn" type="button">✕</button>
       </h3>
 
-      <!-- 區塊 1：上傳系統設定檔 (.txt) — API FREE、巨鯨網址 & ntfy 頻道 -->
+      <!-- 區塊 1：上傳系統設定檔 (.txt) — API FREE & ntfy 頻道 -->
       <div class="upload-section-box">
-        <div class="upload-title">🔑 1. 上傳系統設定檔 (.txt) — API FREE / 巨鯨網址 / 訊息提醒</div>
+        <div class="upload-title">🔑 1. 上傳系統設定檔 (.txt) — API FREE / 訊息提醒</div>
         <div id="cfg-status-line" class="status-line">尚未載入設定</div>
         <div id="ntfy-conn-status" class="status-line" style="color:#cbd5e1;">📡 訊息提醒連線：⚪ 未設定</div>
         <div class="key-btn-row">
           <input id="txt-config-input" type="file" accept=".txt,text/plain" style="display:none;" />
           <button id="btn-upload-txt-cfg" class="ctrl-btn" type="button">📂 上傳 TXT 設定檔</button>
           <button id="btn-download-txt-tpl" class="ctrl-btn" type="button">📥 下載 TXT 範本</button>
-          <button id="btn-clear-cfg" class="ctrl-btn" type="button" style="color:#fca5a5;">🗑️ 清除金鑰與網址</button>
+          <button id="btn-clear-cfg" class="ctrl-btn" type="button" style="color:#fca5a5;">🗑️ 清除金鑰與頻道</button>
         </div>
         <div class="field-hint">
-          支援格式：每行 <code>GEMINI_API_KEY=...</code>、<code>WHALE_URL=...</code>、<code>NTFY_TOPIC=...</code>（隨機暗號頻道）。<br/>
+          支援格式：每行 <code>GEMINI_API_KEY=...</code>、<code>NTFY_TOPIC=...</code>（隨機暗號頻道）。<br/>
           🔒 <strong>檔案僅於手機瀏覽器本機讀取並存於本機空間，絕不上傳至網路。</strong>
         </div>
       </div>
@@ -2894,9 +2882,9 @@
             { id: 'feed_dogs', label: '餵小狗吃飼料 🍖', pos: new THREE.Vector3(4.05, 0.08, 2.8), face: DOG_BOWL_POS.clone(), duration: 8.0, prop: 'scoop', anim: 'feed', isFeeding: true }
           ],
           dialogues: {
-            morning: '喔～早安！聽著鹿威水聲心也靜下來了。下面幫你準備好巨鯨系統、YouTube 與常用書籤列，隨時可出發！',
-            day: '哈哈，歡迎來一號地喝杯抹茶！要開巨鯨系統、看 YouTube 還是查常用書籤列，直接點下面就行。',
-            sunset: '夕陽西下時坐在緣側吹風最舒服了，收盤後要開巨鯨、看影片還是逛書籤呢？',
+            morning: '喔～早安！聽著鹿威水聲心也靜下來了。下面幫你準備好 YouTube 與常用書籤列，隨時可出發！',
+            day: '哈哈，歡迎來一號地喝杯抹茶！要看 YouTube 還是查常用書籤列，直接點下面就行。',
+            sunset: '夕陽西下時坐在緣側吹風最舒服了，傍晚要看影片還是逛書籤呢？',
             night: '夜深了，石燈籠的微光照在踏腳石上很有味道呢。需要開哪個捷徑，直接點下面吧！'
           }
         }
@@ -3248,16 +3236,13 @@
         dlgEnginePill.textContent = labels[aiConfig.mode] || labels.gemini_web;
 
         const keyTxt = aiConfig.geminiKey ? `✅ API Key：${maskKey(aiConfig.geminiKey)}` : '⚪ API Key：未載入';
-        const whaleTxt = aiConfig.whaleUrl ? '✅ 巨鯨網址：已載入' : '⚪ 巨鯨網址：未載入';
         const ntfyTxt = aiConfig.ntfyTopic ? '✅ 提醒頻道：已載入' : '⚪ 提醒頻道：未設定';
-        cfgStatusLine.textContent = `${keyTxt} ｜ ${whaleTxt} ｜ ${ntfyTxt}`;
-        cfgStatusLine.style.color = (aiConfig.geminiKey || aiConfig.whaleUrl || aiConfig.ntfyTopic) ? '#a7f3d0' : '#fcd34d';
+        cfgStatusLine.textContent = `${keyTxt} ｜ ${ntfyTxt}`;
+        cfgStatusLine.style.color = (aiConfig.geminiKey || aiConfig.ntfyTopic) ? '#a7f3d0' : '#fcd34d';
 
         bmStatusLine.textContent = `目前本機書籤數：${bookmarks.length} 筆`;
         bmStatusLine.style.color = bookmarks.length > 0 ? '#a7f3d0' : '#fcd34d';
 
-        const whaleHint = document.getElementById('kenta-whale-hint');
-        whaleHint.style.display = aiConfig.whaleUrl ? 'none' : 'flex';
         renderBookmarks();
       }
 
@@ -3290,41 +3275,49 @@
       }
 
       // Kenta-san Portals
-      document.getElementById('btn-kenta-whale-open').addEventListener('click', () => {
-        const base = (aiConfig.whaleUrl || '').trim();
-        if (!base) { showToast('尚未上傳巨鯨系統網址，請先上傳 TXT 設定檔'); openAiSettings(); return; }
-        showToast('🐋 開啟巨鯨系統');
-        window.open(base, '_blank', 'noopener,noreferrer');
-      });
-      document.getElementById('btn-kenta-goto-settings-whale').addEventListener('click', openAiSettings);
       document.getElementById('btn-kenta-goto-settings-bm').addEventListener('click', openAiSettings);
 
       function openYouTube(q) {
-        const query = (q || '').trim();
-        const url = query ? `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}` : 'https://www.youtube.com';
-        showToast(query ? `▶️ YouTube 搜尋「${query}」` : '▶️ 開啟 YouTube');
+        const kw = (q || '').trim();
+        const url = kw
+          ? `https://www.youtube.com/results?search_query=${encodeURIComponent(kw)}`
+          : 'https://www.youtube.com/';
+        showToast(kw ? `▶️ 正在 YouTube 搜尋「${kw}」...` : '▶️ 正在開啟 YouTube...');
         window.open(url, '_blank', 'noopener,noreferrer');
       }
-      document.getElementById('btn-kenta-yt-open').addEventListener('click', () => openYouTube(''));
-      document.getElementById('btn-kenta-yt-search').addEventListener('click', () => openYouTube(document.getElementById('kenta-yt-input').value));
-      document.getElementById('kenta-yt-input').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); openYouTube(e.target.value); } });
 
-      // 健太伯卡片內手動新增書籤
+      document.getElementById('btn-kenta-yt-open').addEventListener('click', () => openYouTube(''));
+      const kentaYtInput = document.getElementById('kenta-yt-input');
+      document.getElementById('btn-kenta-yt-search').addEventListener('click', () => {
+        openYouTube(kentaYtInput.value);
+      });
+      kentaYtInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          openYouTube(kentaYtInput.value);
+        }
+      });
+
       document.getElementById('btn-kenta-bm-add').addEventListener('click', () => {
         const nameEl = document.getElementById('kenta-bm-name');
         const urlEl = document.getElementById('kenta-bm-url');
-        const name = nameEl.value.trim();
         let url = urlEl.value.trim();
-        if (!url) { showToast('請輸入書籤網址'); return; }
+        const name = nameEl.value.trim();
+        if (!url) {
+          showToast('⚠️ 請輸入書籤網址');
+          return;
+        }
         if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-        bookmarks.push({ name: name || url.replace(/^https?:\/\//, '').slice(0, 20), url: cleanTrackingParams(url) });
+        const cleanUrl = cleanTrackingParams(url);
+        bookmarks.push({ name: name || cleanUrl.replace(/^https?:\/\//i, '').slice(0, 24), url: cleanUrl });
         saveBookmarks();
-        nameEl.value = ''; urlEl.value = '';
         updateConfigAndBookmarkUI();
-        showToast('🔖 已新增書籤');
+        nameEl.value = '';
+        urlEl.value = '';
+        showToast('🔖 已新增書籤到本機清單');
       });
 
-      // Upload 1: TXT Config (GEMINI_API_KEY / WHALE_URL / NTFY_TOPIC / GEMINI_MODEL)
+      // Upload 1: TXT Config (GEMINI_API_KEY / NTFY_TOPIC / GEMINI_MODEL)
       const txtConfigInput = document.getElementById('txt-config-input');
       document.getElementById('btn-upload-txt-cfg').addEventListener('click', () => txtConfigInput.click());
       txtConfigInput.addEventListener('change', e => {
@@ -3333,12 +3326,11 @@
         const reader = new FileReader();
         reader.onload = () => {
           const text = String(reader.result || '').trim();
-          let loadedKey = false, loadedWhale = false, loadedNtfy = false;
+          let loadedKey = false, loadedNtfy = false;
           try {
             if (text.startsWith('{')) {
               const j = JSON.parse(text);
               if (j.geminiKey || j.GEMINI_API_KEY) { aiConfig.geminiKey = (j.geminiKey || j.GEMINI_API_KEY).trim(); aiConfig.mode = 'gemini'; loadedKey = true; }
-              if (j.whaleUrl || j.WHALE_URL) { aiConfig.whaleUrl = (j.whaleUrl || j.WHALE_URL).trim(); loadedWhale = true; }
               if (j.ntfyTopic || j.NTFY_TOPIC) { aiConfig.ntfyTopic = (j.ntfyTopic || j.NTFY_TOPIC).trim(); loadedNtfy = true; }
               if (j.geminiModel || j.GEMINI_MODEL) aiConfig.geminiModel = (j.geminiModel || j.GEMINI_MODEL).trim();
             } else {
@@ -3351,23 +3343,20 @@
                   const v = line.slice(eqIdx + 1).trim();
                   if (!v) return;
                   if (k === 'GEMINI_API_KEY' || k === 'API_KEY' || k === 'GEMINI_KEY') { aiConfig.geminiKey = v; aiConfig.mode = 'gemini'; loadedKey = true; }
-                  else if (k === 'WHALE_URL' || k === 'WHALE') { aiConfig.whaleUrl = v; loadedWhale = true; }
                   else if (k === 'NTFY_TOPIC' || k === 'NTFY') { aiConfig.ntfyTopic = v; loadedNtfy = true; }
                   else if (k === 'GEMINI_MODEL') aiConfig.geminiModel = v;
                 } else if (/^AIza[0-9A-Za-z_-]{20,}$/.test(line)) {
                   aiConfig.geminiKey = line; aiConfig.mode = 'gemini'; loadedKey = true;
-                } else if (/^https?:\/\//i.test(line)) {
-                  aiConfig.whaleUrl = line; loadedWhale = true;
                 }
               });
             }
-            if (loadedKey || loadedWhale || loadedNtfy) {
+            if (loadedKey || loadedNtfy) {
               saveAiConfig();
               if (loadedNtfy) connectNtfySSE();
               openAiSettings();
-              showToast(`✅ 已匯入：${[loadedKey ? 'Gemini API' : '', loadedWhale ? '巨鯨網址' : '', loadedNtfy ? '提醒頻道' : ''].filter(Boolean).join('、')}`);
+              showToast(`✅ 已匯入：${[loadedKey ? 'Gemini API' : '', loadedNtfy ? '提醒頻道' : ''].filter(Boolean).join('、')}`);
             } else {
-              showToast('⚠️ 未在 TXT 中偵測到 GEMINI_API_KEY、WHALE_URL 或 NTFY_TOPIC');
+              showToast('⚠️ 未在 TXT 中偵測到 GEMINI_API_KEY 或 NTFY_TOPIC');
             }
           } catch (err) {
             showToast('⚠️ 讀取 TXT 設定檔失敗');
@@ -3381,7 +3370,6 @@
         const content = [
           '# 日式小屋本機設定檔（請勿上傳至公開 GitHub）',
           'GEMINI_API_KEY=AIza請填入你的免費版Gemini金鑰',
-          'WHALE_URL=https://請填入你的巨鯨系統網址',
           'NTFY_TOPIC=hut_請自訂一組隨機英文數字暗號',
           'GEMINI_MODEL=gemini-2.0-flash'
         ].join('\n');
@@ -3395,7 +3383,7 @@
         aiConfig.geminiKey = ''; aiConfig.whaleUrl = ''; aiConfig.ntfyTopic = '';
         if (aiConfig.mode === 'gemini') aiConfig.mode = 'gemini_web';
         saveAiConfig(); connectNtfySSE(); openAiSettings();
-        showToast('🗑️ 已清除本機金鑰、巨鯨網址與提醒頻道');
+        showToast('🗑️ 已清除本機金鑰與提醒頻道');
       });
 
       // Upload 2: Batch .url Shortcuts or .txt Bookmarks

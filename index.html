@@ -1252,9 +1252,13 @@
           <button id="btn-download-txt-tpl" class="ctrl-btn" type="button">📥 下載 TXT 範本</button>
           <button id="btn-clear-cfg" class="ctrl-btn" type="button" style="color:#fca5a5;">🗑️ 清除金鑰與頻道</button>
         </div>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:2px;">
+          <input id="manual-api-key-input" class="field-input" type="password" placeholder="或直接貼上 AIza... 金鑰（自動去除換行與空白）" autocomplete="off" />
+          <button id="btn-save-manual-key" class="ctrl-btn" type="button" style="flex-shrink:0;">💾 存入</button>
+        </div>
         <div class="field-hint">
-          支援讀取<strong>任意檔名</strong>的 <code>.txt</code> 檔，自動掃描並擷取內文中的 Gemini API 金鑰（如 <code>AIza...</code>，不限前後文字、符號或編碼）；亦相容 <code>NTFY_TOPIC=...</code>。<br/>
-          🔒 <strong>檔案僅於手機瀏覽器本機讀取並存於本機空間，絕不上傳至網路。</strong>
+          支援讀取<strong>任意檔名</strong>的 <code>.txt</code> 檔，自動掃描並拼接因手機換行切斷的 Gemini API 金鑰（<code>AIza...</code>）；亦相容 <code>NTFY_TOPIC=...</code>。<br/>
+          🔒 <strong>檔案與金鑰僅存於手機瀏覽器本機空間，絕不上傳至網路。</strong>
         </div>
       </div>
 
@@ -3293,7 +3297,47 @@
 
       document.getElementById('btn-kenta-yt-open').addEventListener('click', () => openYouTube(''));
       const kentaYtInput = document.getElementById('kenta-yt-input');
-      // Upload 1: TXT Config (支援任意檔名 TXT 自動擷取 API 金鑰 / NTFY_TOPIC / GEMINI_MODEL)
+      document.getElementById('btn-kenta-yt-search').addEventListener('click', () => openYouTube(kentaYtInput.value));
+      kentaYtInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); openYouTube(kentaYtInput.value); }
+      });
+
+      const kentaBmNameEl = document.getElementById('kenta-bm-name');
+      const kentaBmUrlEl = document.getElementById('kenta-bm-url');
+      document.getElementById('btn-kenta-bm-add').addEventListener('click', () => {
+        const name = kentaBmNameEl.value.trim();
+        let url = kentaBmUrlEl.value.trim();
+        if (!url) { showToast('請輸入書籤網址'); return; }
+        if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+        const cleanUrl = cleanTrackingParams(url);
+        bookmarks.push({ name: name || cleanUrl.replace(/^https?:\/\//i, '').slice(0, 24), url: cleanUrl });
+        saveBookmarks();
+        updateConfigAndBookmarkUI();
+        kentaBmNameEl.value = '';
+        kentaBmUrlEl.value = '';
+        showToast('🔖 已新增書籤');
+      });
+
+      // 手動直接貼上 API 金鑰（自動去除換行、空白與引號）
+      const manualApiKeyInput = document.getElementById('manual-api-key-input');
+      document.getElementById('btn-save-manual-key').addEventListener('click', () => {
+        const cleaned = manualApiKeyInput.value.replace(/[\r\n\s"'`]+/g, '').trim();
+        if (!cleaned || cleaned.length < 20) {
+          showToast('⚠️ 請貼上完整的 Gemini API 金鑰（AIza...）');
+          return;
+        }
+        aiConfig.geminiKey = cleaned;
+        aiConfig.mode = 'gemini';
+        if (!aiConfig.geminiModel || aiConfig.geminiModel === 'gemini-2.0-flash') {
+          aiConfig.geminiModel = 'gemini-2.5-flash';
+        }
+        manualApiKeyInput.value = '';
+        saveAiConfig();
+        openAiSettings();
+        showToast('✅ 已本機存入 API 金鑰並切換為小櫻直答模式');
+      });
+
+      // Upload 1: TXT Config (支援任意檔名 TXT、相容手機自動換行斷行擷取 API 金鑰)
       const txtConfigInput = document.getElementById('txt-config-input');
       document.getElementById('btn-upload-txt-cfg').addEventListener('click', () => txtConfigInput.click());
 
@@ -3309,37 +3353,70 @@
         }
       }
 
+      // 從可能被換行或空白切斷的純文字中擷取 Gemini API 金鑰
+      function extractGeminiKeyFromText(text) {
+        const isPlaceholder = v => !v || /請填入|請自訂|YOUR_|REPLACE/i.test(v);
+
+        // 方法 A：直接找完整連續的標準金鑰（AIza 開頭 30~50 碼，或 AQ. 開頭）
+        const directMatches = text.match(/(AIza[0-9A-Za-z_-]{28,50}|AQ\.[0-9A-Za-z._-]{20,})/g);
+        if (directMatches) {
+          const valid = directMatches.find(k => !isPlaceholder(k));
+          if (valid) return valid;
+        }
+
+        // 方法 B：針對「手機 TXT 自動換行／空白切斷」做拼接還原
+        // 先排除 NTFY_TOPIC / GEMINI_MODEL 行，避免拼接時混入其他設定值
+        const strippedText = text
+          .split(/\r?\n/)
+          .filter(line => !/^\s*(NTFY_TOPIC|GEMINI_MODEL)\s*[=:：]/i.test(line))
+          .join('')
+          .replace(/[\s\u3000]+/g, '');
+
+        // 標準 Google API Key 固定為 39 碼（AIza + 35 碼）
+        const wrappedStandard = strippedText.match(/AIza[0-9A-Za-z_-]{35}/);
+        if (wrappedStandard && !isPlaceholder(wrappedStandard[0])) return wrappedStandard[0];
+
+        // 放寬長度備援（28~50 碼）
+        const wrappedLoose = strippedText.match(/AIza[0-9A-Za-z_-]{24,50}/);
+        if (wrappedLoose && !isPlaceholder(wrappedLoose[0])) return wrappedLoose[0];
+
+        return '';
+      }
+
       txtConfigInput.addEventListener('change', e => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
           try {
-            // 自動判斷 UTF-8 / UTF-16 編碼並清除 BOM、空字元與零寬字元
             const rawText = (reader.result instanceof ArrayBuffer)
               ? decodeUploadedBuffer(reader.result)
               : String(reader.result || '');
             const text = rawText.replace(/^\uFEFF/, '').replace(/[\u0000\u200B-\u200D]/g, '').trim();
 
+            if (!text) {
+              cfgStatusLine.textContent = `⚠️「${file.name}」內容為空（0 字元）`;
+              cfgStatusLine.style.color = '#fca5a5';
+              showToast('⚠️ 檔案內容是空的，請確認是否選錯檔案');
+              return;
+            }
+
             let loadedKey = false, loadedNtfy = false;
             const cleanVal = v => String(v || '').trim().replace(/^["'`]+|["'`]+$/g, '').trim();
             const isPlaceholder = v => !v || /請填入|請自訂|YOUR_|REPLACE/i.test(v);
 
-            // 1. 最優先：全文直接掃描標準 Gemini API 金鑰（不限檔名、不限前後是否有中文或符號）
-            const directMatches = text.match(/(AIza[0-9A-Za-z_-]{20,}|AQ\.[0-9A-Za-z._-]{20,})/g);
-            if (directMatches) {
-              const validKey = directMatches.find(k => !isPlaceholder(k));
-              if (validKey) {
-                aiConfig.geminiKey = validKey;
-                aiConfig.mode = 'gemini';
-                loadedKey = true;
-              }
+            // 1. 優先使用防換行斷行的全文金鑰擷取器
+            const extractedKey = extractGeminiKeyFromText(text);
+            if (extractedKey) {
+              aiConfig.geminiKey = extractedKey;
+              aiConfig.mode = 'gemini';
+              loadedKey = true;
             }
 
             // 2. 解析 JSON 或 KEY=VALUE / KEY:VALUE（補抓 NTFY_TOPIC、GEMINI_MODEL 與其他鍵值）
             if (text.startsWith('{')) {
               const j = JSON.parse(text);
-              const kVal = cleanVal(j.geminiKey || j.GEMINI_API_KEY || j.apiKey || j.API_KEY || j.API_FREE || j.GEMINI_API_FREE);
+              const kVal = cleanVal(j.geminiKey || j.GEMINI_API_KEY || j.apiKey || j.API_KEY || j.API_FREE || j.GEMINI_API_FREE).replace(/\s+/g, '');
               const nVal = cleanVal(j.ntfyTopic || j.NTFY_TOPIC || j.ntfy);
               const mVal = cleanVal(j.geminiModel || j.GEMINI_MODEL);
               if (!loadedKey && !isPlaceholder(kVal)) { aiConfig.geminiKey = kVal; aiConfig.mode = 'gemini'; loadedKey = true; }
@@ -3361,16 +3438,16 @@
                   } else if (k.includes('NTFY')) {
                     aiConfig.ntfyTopic = v; loadedNtfy = true;
                   } else if (!loadedKey && (k.includes('API') || k.includes('KEY') || k.includes('GEMINI') || k.includes('FREE'))) {
-                    aiConfig.geminiKey = v; aiConfig.mode = 'gemini'; loadedKey = true;
+                    aiConfig.geminiKey = v.replace(/\s+/g, ''); aiConfig.mode = 'gemini'; loadedKey = true;
                   }
                 }
               });
 
-              // 3. 純金鑰備援：若 TXT 裡僅有一行純英數金鑰字串，也直接視為 API Key
-              if (!loadedKey && nonCommentLines.length === 1) {
-                const single = cleanVal(nonCommentLines[0]);
-                if (/^[0-9A-Za-z._-]{20,120}$/.test(single) && !isPlaceholder(single)) {
-                  aiConfig.geminiKey = single;
+              // 3. 最後備援：若整個 TXT 合併去空白後本身就是一串純英數金鑰
+              if (!loadedKey && nonCommentLines.length > 0) {
+                const joined = cleanVal(nonCommentLines.join('')).replace(/\s+/g, '');
+                if (/^[0-9A-Za-z._-]{25,120}$/.test(joined) && !isPlaceholder(joined)) {
+                  aiConfig.geminiKey = joined;
                   aiConfig.mode = 'gemini';
                   loadedKey = true;
                 }
@@ -3387,7 +3464,9 @@
               const items = [loadedKey ? 'Gemini API（已切至小屋直答）' : '', loadedNtfy ? '提醒頻道' : ''].filter(Boolean).join('、');
               showToast(`✅ 已從「${file.name}」自動讀取：${items}`);
             } else {
-              showToast(`⚠️ 在「${file.name}」中找不到有效 API 金鑰，請確認內容含 AIza... 金鑰`);
+              cfgStatusLine.textContent = `⚠️ 已讀「${file.name}」(${text.length}字元)，但未找到 AIza 金鑰`;
+              cfgStatusLine.style.color = '#fca5a5';
+              showToast(`⚠️ 讀到 ${text.length} 字元，但找不到有效 API 金鑰（可改用下方直接貼上）`);
             }
           } catch (err) {
             showToast('⚠️ 讀取 TXT 檔案失敗');

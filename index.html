@@ -1253,11 +1253,12 @@
           <button id="btn-clear-cfg" class="ctrl-btn" type="button" style="color:#fca5a5;">🗑️ 清除金鑰與頻道</button>
         </div>
         <div style="display:flex;gap:6px;align-items:center;margin-top:2px;">
-          <input id="manual-api-key-input" class="field-input" type="password" placeholder="或直接貼上 AIza... 金鑰（自動去除換行與空白）" autocomplete="off" />
+          <input id="manual-api-key-input" class="field-input" type="password" placeholder="或直接貼上 AQ. 或 AIza... 金鑰（自動去除換行與空白）" autocomplete="off" />
           <button id="btn-save-manual-key" class="ctrl-btn" type="button" style="flex-shrink:0;">💾 存入</button>
         </div>
+        <div id="api-diag-box" class="field-hint" style="display:none;background:rgba(15,23,42,0.72);border:1px solid rgba(252,165,165,0.45);border-radius:10px;padding:8px 10px;color:#fecaca;user-select:text;-webkit-user-select:text;white-space:pre-wrap;word-break:break-word;"></div>
         <div class="field-hint">
-          支援讀取<strong>任意檔名</strong>的 <code>.txt</code> 檔，自動掃描並拼接因手機換行切斷的 Gemini API 金鑰（<code>AIza...</code>）；亦相容 <code>NTFY_TOPIC=...</code>。<br/>
+          支援讀取<strong>任意檔名</strong>的 <code>.txt</code> 檔，自動掃描並拼接因手機換行切斷的 Gemini API 金鑰（<code>AQ.</code> auth key 或 <code>AIza...</code>）；亦相容 <code>NTFY_TOPIC=...</code>。<br/>
           🔒 <strong>檔案與金鑰僅存於手機瀏覽器本機空間，絕不上傳至網路。</strong>
         </div>
       </div>
@@ -3218,7 +3219,46 @@
 
       function maskKey(k) {
         if (!k || k.length < 10) return k ? '已載入' : '';
-        return k.slice(0, 6) + '••••' + k.slice(-4);
+        return k.slice(0, 8) + '••••' + k.slice(-4);
+      }
+
+      function getKeyPrefix(k) {
+        if (!k) return 'none';
+        if (k.startsWith('AQ.')) return 'AQ.';
+        return k.slice(0, 4);
+      }
+
+      function renderApiDiag(text, isError) {
+        const box = document.getElementById('api-diag-box');
+        if (!box) return;
+        if (!text) {
+          box.style.display = 'none';
+          box.textContent = '';
+          return;
+        }
+        box.style.display = 'block';
+        box.style.borderColor = isError ? 'rgba(252,165,165,0.55)' : 'rgba(110,231,183,0.55)';
+        box.style.color = isError ? '#fecaca' : '#a7f3d0';
+        box.textContent = text;
+      }
+
+      function extractSanitizedHeaders(headers) {
+        if (!headers || typeof headers.forEach !== 'function') return {};
+        const interesting = [
+          'content-type',
+          'www-authenticate',
+          'x-goog-request-id',
+          'x-request-id',
+          'retry-after',
+          'date',
+          'server'
+        ];
+        const out = {};
+        interesting.forEach(name => {
+          const val = headers.get(name);
+          if (val) out[name] = val;
+        });
+        return out;
       }
 
       function cleanTrackingParams(rawUrl) {
@@ -3315,16 +3355,25 @@
         updateConfigAndBookmarkUI();
         kentaBmNameEl.value = '';
         kentaBmUrlEl.value = '';
-        showToast('🔖 已新增書籤');
+        showToast('🔖 已新增本機書籤');
       });
 
-      // 手動直接貼上 API 金鑰（自動去除換行、空白與引號）
+      // 手動直接貼上 API 金鑰（自動去除換行、空白與引號；支援 AQ. 與 AIza...）
       const manualApiKeyInput = document.getElementById('manual-api-key-input');
       document.getElementById('btn-save-manual-key').addEventListener('click', () => {
         const cleaned = manualApiKeyInput.value.replace(/[\r\n\s"'`]+/g, '').trim();
-        if (!cleaned || cleaned.length < 20) {
-          showToast('⚠️ 請貼上完整的 Gemini API 金鑰（AIza...）');
+        if (!cleaned || cleaned.length < 16) {
+          showToast('⚠️ 請貼上完整的 Gemini API 金鑰（AQ. 或 AIza...）');
           return;
+        }
+        if (/^(請填入|請自訂|YOUR_|REPLACE)/i.test(cleaned)) {
+          showToast('⚠️ 偵測到範本佔位文字，請貼上實際金鑰');
+          return;
+        }
+        const isAq = cleaned.startsWith('AQ.');
+        const isAiza = /^AIza[0-9A-Za-z_-]{20,}$/.test(cleaned);
+        if (!isAq && !isAiza) {
+          showToast('⚠️ 非常見 AQ./AIza 前綴，仍已存入並改以 Header 測試');
         }
         aiConfig.geminiKey = cleaned;
         aiConfig.mode = 'gemini';
@@ -3333,11 +3382,12 @@
         }
         manualApiKeyInput.value = '';
         saveAiConfig();
+        renderApiDiag('', false);
         openAiSettings();
-        showToast('✅ 已本機存入 API 金鑰並切換為小櫻直答模式');
+        showToast(`✅ 已本機存入金鑰（${getKeyPrefix(cleaned)}，長度 ${cleaned.length}）`);
       });
 
-      // Upload 1: TXT Config (支援任意檔名 TXT、相容手機自動換行斷行擷取 API 金鑰)
+      // Upload 1: TXT Config (支援任意檔名 TXT、相容手機自動換行斷行擷取 AQ. / AIza... 金鑰)
       const txtConfigInput = document.getElementById('txt-config-input');
       document.getElementById('btn-upload-txt-cfg').addEventListener('click', () => txtConfigInput.click());
 
@@ -3353,24 +3403,26 @@
         }
       }
 
-      // 從可能被換行或空白切斷的純文字中擷取 Gemini API 金鑰
+      // 從可能被換行或空白切斷的純文字中擷取 Gemini API 金鑰（支援 AQ. auth key 與 AIza...）
       function extractGeminiKeyFromText(text) {
         const isPlaceholder = v => !v || /請填入|請自訂|YOUR_|REPLACE/i.test(v);
 
-        // 方法 A：直接找完整連續的標準金鑰（AIza 開頭 30~50 碼，或 AQ. 開頭）
-        const directMatches = text.match(/(AIza[0-9A-Za-z_-]{28,50}|AQ\.[0-9A-Za-z._-]{20,})/g);
+        // 方法 A：直接找完整連續的 AQ. auth key 或 AIza... 金鑰
+        const directMatches = text.match(/(AQ\.[0-9A-Za-z._-]{16,260}|AIza[0-9A-Za-z_-]{28,50})/g);
         if (directMatches) {
           const valid = directMatches.find(k => !isPlaceholder(k));
           if (valid) return valid;
         }
 
         // 方法 B：針對「手機 TXT 自動換行／空白切斷」做拼接還原
-        // 先排除 NTFY_TOPIC / GEMINI_MODEL 行，避免拼接時混入其他設定值
         const strippedText = text
           .split(/\r?\n/)
           .filter(line => !/^\s*(NTFY_TOPIC|GEMINI_MODEL)\s*[=:：]/i.test(line))
           .join('')
           .replace(/[\s\u3000]+/g, '');
+
+        const wrappedAq = strippedText.match(/AQ\.[0-9A-Za-z._-]{16,260}/);
+        if (wrappedAq && !isPlaceholder(wrappedAq[0])) return wrappedAq[0];
 
         // 標準 Google API Key 固定為 39 碼（AIza + 35 碼）
         const wrappedStandard = strippedText.match(/AIza[0-9A-Za-z_-]{35}/);
@@ -3485,19 +3537,16 @@
           'GEMINI_MODEL=gemini-2.5-flash'
         ].join('\n');
         const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hut-config.txt';
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'hut-config.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
         showToast('📥 已下載 hut-config.txt 範本');
       });
 
-      document.getElementById('btn-clear-cfg').addEventListener('click', () => {
-        aiConfig.geminiKey = ''; aiConfig.whaleUrl = ''; aiConfig.ntfyTopic = '';
-        if (aiConfig.mode === 'gemini') aiConfig.mode = 'gemini_web';
-        saveAiConfig(); connectNtfySSE(); openAiSettings();
-        showToast('🗑️ 已清除本機金鑰與提醒頻道');
-      });
-
-      // 測試免費版 Gemini API 連線
+      // 測試免費版 Gemini API 連線（改用 x-goog-api-key Header，失敗時印出完整診斷與回應標頭）
       document.getElementById('btn-test-gemini-api').addEventListener('click', async () => {
         if (!aiConfig.geminiKey) {
           showToast('⚠️ 請先上傳含 Gemini API Key 的 TXT 檔');
@@ -3506,37 +3555,156 @@
         const btn = document.getElementById('btn-test-gemini-api');
         btn.disabled = true;
         btn.textContent = '⏳ 測試中...';
+        renderApiDiag('⏳ 正在以 x-goog-api-key Header 測試連線...', false);
         try {
           const res = await callGeminiFreeApi(
             [{ role: 'user', parts: [{ text: '請只回覆「連線成功」四個字。' }] }],
             '你是小櫻，請簡短回覆。'
           );
+          renderApiDiag(
+            `✅ 連線成功\n模型：${res.usedModel}\n金鑰前綴：${getKeyPrefix(aiConfig.geminiKey)}（長度 ${aiConfig.geminiKey.length}）\n驗證方式：Header (x-goog-api-key)`,
+            false
+          );
           showToast(`✅ 連線成功！（模型：${res.usedModel}）`);
         } catch (err) {
-          showToast('❌ 測試失敗：' + (err.message || '請檢查金鑰與網路'));
+          const diagText = err.diagText || [
+            `❌ 測試失敗`,
+            `模型：${aiConfig.geminiModel || 'gemini-2.5-flash'}`,
+            `金鑰前綴：${getKeyPrefix(aiConfig.geminiKey)}（長度 ${aiConfig.geminiKey.length}）`,
+            `錯誤：${err.message || '請檢查金鑰與網路'}`
+          ].join('\n');
+          renderApiDiag(diagText, true);
+          console.error('[Gemini Test Failed]', diagText, err);
+          showToast('❌ 測試失敗（詳情見設定診斷框）');
         } finally {
           btn.disabled = false;
           btn.textContent = '🧪 測試連線';
         }
       });
+      // 呼叫免費版 Gemini Flash API（改用 x-goog-api-key Header，不放 query ?key=；支援模型備援與詳細診斷）
+      async function callGeminiFreeApi(contents, systemPrompt) {
+        const preferred = (aiConfig.geminiModel || 'gemini-2.5-flash').trim();
+        const candidates = [preferred, 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite']
+          .filter((m, idx, arr) => m && arr.indexOf(m) === idx);
 
-      // Upload 2: Batch .url Shortcuts or .txt Bookmarks
+        const keyPrefix = getKeyPrefix(aiConfig.geminiKey);
+        const keyLen = (aiConfig.geminiKey || '').length;
+        const diagHistory = [];
+        let lastErr = null;
+
+        for (let i = 0; i < candidates.length; i++) {
+          const modelName = candidates[i];
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`;
+          let resp;
+          try {
+            resp = await fetch(url, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': aiConfig.geminiKey
+              },
+              body: JSON.stringify({
+                system_instruction: { parts: [{ text: systemPrompt }] },
+                contents
+              })
+            });
+          } catch (netErr) {
+            const netDiag = [
+              `❌ 網路或 CORS 連線失敗`,
+              `模型：${modelName}`,
+              `金鑰前綴：${keyPrefix}（長度 ${keyLen}）`,
+              `驗證方式：Header (x-goog-api-key)`,
+              `錯誤：${netErr && netErr.message ? netErr.message : 'Failed to fetch'}`
+            ].join('\n');
+            const err = new Error('網路或 CORS 連線失敗');
+            err.diagText = netDiag;
+            throw err;
+          }
+
+          if (resp.ok) {
+            const data = await resp.json();
+            const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '（模型未回傳內容）';
+            if (aiConfig.geminiModel !== modelName) {
+              aiConfig.geminiModel = modelName;
+              saveAiConfig();
+              updateConfigAndBookmarkUI();
+            }
+            return { text, usedModel: modelName };
+          }
+
+          let errMsg = `HTTP ${resp.status}`;
+          let rawBodySnippet = '';
+          try {
+            const rawBody = await resp.text();
+            rawBodySnippet = rawBody.slice(0, 360);
+            try {
+              const errJson = JSON.parse(rawBody);
+              if (errJson.error && errJson.error.message) errMsg = errJson.error.message;
+            } catch (e) {}
+          } catch (e) {}
+
+          const sanitizedHeaders = extractSanitizedHeaders(resp.headers);
+          const headerLines = Object.keys(sanitizedHeaders).length
+            ? Object.entries(sanitizedHeaders).map(([k, v]) => `  ${k}: ${v}`).join('\n')
+            : '  (無可讀取的回應標頭)';
+
+          const entryDiag = [
+            `模型：${modelName} → HTTP ${resp.status}`,
+            `訊息：${errMsg}`,
+            `回應標頭：\n${headerLines}`,
+            rawBodySnippet ? `回應內文：${rawBodySnippet}` : ''
+          ].filter(Boolean).join('\n');
+          diagHistory.push(entryDiag);
+          console.warn('[Gemini API Error]', entryDiag);
+
+          if (resp.status === 404) {
+            lastErr = new Error(`模型 ${modelName} 不可用（404）`);
+            continue;
+          }
+          if (resp.status === 429) {
+            const err = new Error('已達免費版每分鐘或每日額度上限（429）');
+            err.diagText = `❌ 額度上限（429）\n金鑰前綴：${keyPrefix}（長度 ${keyLen}）\n驗證方式：Header (x-goog-api-key)\n\n${diagHistory.join('\n---\n')}`;
+            throw err;
+          }
+          if (resp.status === 401) {
+            const err = new Error(`API 金鑰驗證失敗（401 Unauthorized）— ${errMsg}`);
+            err.diagText = `❌ 401 驗證失敗\n金鑰前綴：${keyPrefix}（長度 ${keyLen}）\n驗證方式：Header (x-goog-api-key)\n\n${diagHistory.join('\n---\n')}`;
+            throw err;
+          }
+          if (resp.status === 400 || resp.status === 403) {
+            const err = new Error(`金鑰無效或受限（${resp.status}）— ${errMsg}`);
+            err.diagText = `❌ ${resp.status} 權限／請求錯誤\n金鑰前綴：${keyPrefix}（長度 ${keyLen}）\n驗證方式：Header (x-goog-api-key)\n\n${diagHistory.join('\n---\n')}`;
+            throw err;
+          }
+          const err = new Error(`Gemini API 回應錯誤 ${resp.status}（${errMsg}）`);
+          err.diagText = `❌ HTTP ${resp.status}\n金鑰前綴：${keyPrefix}（長度 ${keyLen}）\n驗證方式：Header (x-goog-api-key)\n\n${diagHistory.join('\n---\n')}`;
+          throw err;
+        }
+
+        const err = lastErr || new Error('找不到可用的 Gemini 免費版模型');
+        err.diagText = `❌ 所有候選模型皆失敗\n金鑰前綴：${keyPrefix}（長度 ${keyLen}）\n驗證方式：Header (x-goog-api-key)\n\n${diagHistory.join('\n---\n')}`;
+        throw err;
+      }
+
       const bmFileInput = document.getElementById('bm-file-input');
       document.getElementById('btn-upload-bm').addEventListener('click', () => bmFileInput.click());
       bmFileInput.addEventListener('change', async e => {
         const files = Array.from(e.target.files || []);
-        if (files.length === 0) return;
+        if (!files.length) return;
         let addedCount = 0;
 
         for (const file of files) {
           try {
-            const text = await file.text();
-            const lowerName = file.name.toLowerCase();
+            const rawText = await file.text();
+            const text = rawText.replace(/^\uFEFF/, '').trim();
+            if (!text) continue;
 
-            if (lowerName.endsWith('.url')) {
-              const match = text.match(/^\s*URL\s*=\s*(.+)$/im);
-              if (match && match[1]) {
-                const cleanUrl = cleanTrackingParams(match[1].trim());
+            if (/\.url$/i.test(file.name)) {
+              const m = text.match(/^\s*URL\s*=\s*(.+)\s*$/mi);
+              if (m && m[1]) {
+                let url = m[1].trim();
+                if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+                const cleanUrl = cleanTrackingParams(url);
                 const title = file.name.replace(/\.url$/i, '').trim() || cleanUrl.slice(0, 24);
                 if (!bookmarks.some(b => b.url === cleanUrl)) {
                   bookmarks.push({ name: title, url: cleanUrl });
@@ -3879,6 +4047,10 @@
           }
           if (resp.status === 429) {
             throw new Error('已達免費版每分鐘或每日額度上限，請稍後再試');
+          }
+          if (resp.status === 401) {
+            const prefixHint = /^AIza/.test(aiConfig.geminiKey) ? '' : '（目前金鑰不是 AIza 開頭，可能誤貼其他平台金鑰）';
+            throw new Error(`API 金鑰驗證失敗（401 Unauthorized）${prefixHint}，請重新從 Google AI Studio 產生免費金鑰`);
           }
           if (resp.status === 400 || resp.status === 403) {
             throw new Error(`金鑰無效或被網址限制阻擋（${errMsg}）`);

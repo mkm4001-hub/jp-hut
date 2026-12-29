@@ -3324,6 +3324,159 @@
       }
 
       // Kenta-san Portals
+      const aiSettingsBackdrop = document.getElementById('ai-settings-backdrop');
+      const aiModeSelect = document.getElementById('ai-mode-select');
+      const geminiModelField = document.getElementById('gemini-model-field');
+      const ollamaFields = document.getElementById('ollama-fields');
+      const ollamaUrlInput = document.getElementById('ollama-url');
+      const ollamaModelInput = document.getElementById('ollama-model');
+      const geminiModelInput = document.getElementById('gemini-model');
+
+      function syncAiSettingsModeFields() {
+        const mode = aiModeSelect ? aiModeSelect.value : aiConfig.mode;
+        if (geminiModelField) geminiModelField.style.display = (mode === 'gemini') ? 'flex' : 'none';
+        if (ollamaFields) ollamaFields.style.display = (mode === 'ollama') ? 'flex' : 'none';
+      }
+
+      function openAiSettings() {
+        updateConfigAndBookmarkUI();
+        if (aiModeSelect) aiModeSelect.value = aiConfig.mode || 'gemini_web';
+        if (geminiModelInput) geminiModelInput.value = aiConfig.geminiModel || 'gemini-2.5-flash';
+        if (ollamaUrlInput) ollamaUrlInput.value = aiConfig.ollamaUrl || 'http://localhost:11434';
+        if (ollamaModelInput) ollamaModelInput.value = aiConfig.ollamaModel || 'gemma3:4b';
+        syncAiSettingsModeFields();
+        if (aiSettingsBackdrop) aiSettingsBackdrop.classList.add('open');
+      }
+
+      function closeAiSettings() {
+        if (aiSettingsBackdrop) aiSettingsBackdrop.classList.remove('open');
+      }
+
+      if (aiModeSelect) aiModeSelect.addEventListener('change', syncAiSettingsModeFields);
+      const btnOpenAiSettings = document.getElementById('btn-open-ai-settings');
+      if (btnOpenAiSettings) btnOpenAiSettings.addEventListener('click', openAiSettings);
+      const btnCloseAiSettings = document.getElementById('btn-close-ai-settings');
+      if (btnCloseAiSettings) btnCloseAiSettings.addEventListener('click', closeAiSettings);
+      const kentaOpenSettings = document.getElementById('kenta-open-settings');
+      if (kentaOpenSettings) kentaOpenSettings.addEventListener('click', openAiSettings);
+      if (aiSettingsBackdrop) {
+        aiSettingsBackdrop.addEventListener('click', e => {
+          if (e.target === aiSettingsBackdrop) closeAiSettings();
+        });
+      }
+
+      const btnSaveAiSettings = document.getElementById('btn-save-ai-settings');
+      if (btnSaveAiSettings) {
+        btnSaveAiSettings.addEventListener('click', () => {
+          if (aiModeSelect) aiConfig.mode = aiModeSelect.value;
+          if (geminiModelInput) aiConfig.geminiModel = (geminiModelInput.value || 'gemini-2.5-flash').trim();
+          if (ollamaUrlInput) aiConfig.ollamaUrl = (ollamaUrlInput.value || 'http://localhost:11434').trim();
+          if (ollamaModelInput) aiConfig.ollamaModel = (ollamaModelInput.value || 'gemma3:4b').trim();
+          saveAiConfig();
+          updateConfigAndBookmarkUI();
+          closeAiSettings();
+          showToast('💾 已儲存系統設定');
+        });
+      }
+
+      const btnClearCfg = document.getElementById('btn-clear-cfg');
+      if (btnClearCfg) {
+        btnClearCfg.addEventListener('click', () => {
+          aiConfig.geminiKey = '';
+          aiConfig.ntfyTopic = '';
+          if (aiConfig.mode === 'gemini') aiConfig.mode = 'gemini_web';
+          saveAiConfig();
+          connectNtfySSE();
+          renderApiDiag('', false);
+          updateConfigAndBookmarkUI();
+          showToast('🗑️ 已清除本機 API 金鑰與提醒頻道');
+        });
+      }
+
+      const bmFileInput = document.getElementById('bm-file-input');
+      const btnUploadBm = document.getElementById('btn-upload-bm');
+      if (btnUploadBm && bmFileInput) btnUploadBm.addEventListener('click', () => bmFileInput.click());
+      if (bmFileInput) {
+        bmFileInput.addEventListener('change', e => {
+          const files = Array.from(e.target.files || []);
+          if (!files.length) return;
+          let added = 0;
+          let pending = files.length;
+          files.forEach(file => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              try {
+                const text = String(reader.result || '').replace(/^\uFEFF/, '');
+                const baseName = file.name.replace(/\.(url|txt)$/i, '').trim() || '書籤';
+                if (/\.url$/i.test(file.name)) {
+                  const m = text.match(/URL\s*=\s*(.+)/i);
+                  if (m && m[1]) {
+                    const cleanUrl = cleanTrackingParams(m[1].trim());
+                    if (/^https?:\/\//i.test(cleanUrl)) {
+                      bookmarks.push({ name: baseName, url: cleanUrl });
+                      added++;
+                    }
+                  }
+                } else {
+                  text.split(/\r?\n/).forEach(raw => {
+                    const line = raw.trim();
+                    if (!line || line.startsWith('#')) return;
+                    const parts = line.split('|');
+                    const name = (parts.length > 1 ? parts[0] : baseName).trim();
+                    const rawUrl = (parts.length > 1 ? parts.slice(1).join('|') : parts[0]).trim();
+                    const cleanUrl = cleanTrackingParams(/^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl);
+                    if (/^https?:\/\//i.test(cleanUrl)) {
+                      bookmarks.push({ name: name || cleanUrl.slice(0, 24), url: cleanUrl });
+                      added++;
+                    }
+                  });
+                }
+              } catch (err) {}
+              if (--pending === 0) {
+                saveBookmarks();
+                updateConfigAndBookmarkUI();
+                showToast(added > 0 ? `🔖 已匯入 ${added} 筆書籤` : '⚠️ 未在檔案中找到有效網址');
+              }
+            };
+            reader.readAsText(file);
+          });
+          bmFileInput.value = '';
+        });
+      }
+
+      const btnDownloadBmTpl = document.getElementById('btn-download-bm-tpl');
+      if (btnDownloadBmTpl) {
+        btnDownloadBmTpl.addEventListener('click', () => {
+          const content = 'Google|https://www.google.com\nYouTube|https://www.youtube.com\n';
+          const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'bookmarks-template.txt';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast('📥 已下載書籤 TXT 範本');
+        });
+      }
+
+      const btnClearBm = document.getElementById('btn-clear-bm');
+      if (btnClearBm) {
+        btnClearBm.addEventListener('click', () => {
+          bookmarks = [];
+          saveBookmarks();
+          updateConfigAndBookmarkUI();
+          showToast('🗑️ 已清空所有本機書籤');
+        });
+      }
+
+      const btnExportBlueprint = document.getElementById('btn-export-blueprint');
+      if (btnExportBlueprint) {
+        btnExportBlueprint.addEventListener('click', () => {
+          const payload = JSON.stringify({ lot: 'LOT 01', props: placedProps, bookmarksCount: bookmarks.length }, null, 2);
+          copyTextSafely(payload, '💾 已複製小鎮藍圖 JSON');
+        });
+      }
+
       document.getElementById('btn-kenta-goto-settings-bm').addEventListener('click', openAiSettings);
 
       function openYouTube(q) {
@@ -3686,380 +3839,6 @@
         throw err;
       }
 
-      const bmFileInput = document.getElementById('bm-file-input');
-      document.getElementById('btn-upload-bm').addEventListener('click', () => bmFileInput.click());
-      bmFileInput.addEventListener('change', async e => {
-        const files = Array.from(e.target.files || []);
-        if (!files.length) return;
-        let addedCount = 0;
-
-        for (const file of files) {
-          try {
-            const rawText = await file.text();
-            const text = rawText.replace(/^\uFEFF/, '').trim();
-            if (!text) continue;
-
-            if (/\.url$/i.test(file.name)) {
-              const m = text.match(/^\s*URL\s*=\s*(.+)\s*$/mi);
-              if (m && m[1]) {
-                let url = m[1].trim();
-                if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-                const cleanUrl = cleanTrackingParams(url);
-                const title = file.name.replace(/\.url$/i, '').trim() || cleanUrl.slice(0, 24);
-                if (!bookmarks.some(b => b.url === cleanUrl)) {
-                  bookmarks.push({ name: title, url: cleanUrl });
-                  addedCount++;
-                }
-              }
-            } else {
-              text.split(/\r?\n/).forEach(rawLine => {
-                const line = rawLine.trim();
-                if (!line || line.startsWith('#') || line.startsWith('//')) return;
-                let name = '', url = '';
-                if (line.includes('|')) {
-                  const parts = line.split('|');
-                  name = parts[0].trim();
-                  url = parts.slice(1).join('|').trim();
-                } else if (/^https?:\/\//i.test(line)) {
-                  url = line;
-                  name = line.replace(/^https?:\/\//i, '').slice(0, 24);
-                }
-                if (url) {
-                  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-                  const cleanUrl = cleanTrackingParams(url);
-                  if (!bookmarks.some(b => b.url === cleanUrl)) {
-                    bookmarks.push({ name: name || cleanUrl.slice(0, 24), url: cleanUrl });
-                    addedCount++;
-                  }
-                }
-              });
-            }
-          } catch (err) {}
-        }
-
-        if (addedCount > 0) {
-          saveBookmarks();
-          updateConfigAndBookmarkUI();
-          showToast(`🔖 已成功匯入 ${addedCount} 筆書籤！`);
-        } else {
-          showToast('⚠️ 未偵測到新的有效書籤網址');
-        }
-        bmFileInput.value = '';
-      });
-
-      document.getElementById('btn-download-bm-tpl').addEventListener('click', () => {
-        const content = [
-          '# 常用書籤清單範本（每行格式：名稱|網址）',
-          'Google 翻譯|https://translate.google.com/',
-          'Google 地球|https://www.google.com.tw/intl/zh-TW/earth/',
-          'NCDR 天氣監測|https://watch.ncdr.nat.gov.tw/watch_typhoon',
-          'Mobile01|https://www.mobile01.com/'
-        ].join('\n');
-        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'hut-bookmarks.txt';
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        showToast('📥 已下載 hut-bookmarks.txt 範本');
-      });
-
-      document.getElementById('btn-clear-bm').addEventListener('click', () => {
-        bookmarks = [];
-        saveBookmarks();
-        updateConfigAndBookmarkUI();
-        showToast('🗑️ 已清空全部本機書籤');
-      });
-
-      // ============================================================
-      // 9. SETTINGS MODAL & SAKURA AI CHAT ENGINE
-      // ============================================================
-      const aiModalBackdrop = document.getElementById('ai-settings-backdrop');
-      const aiModeSelect = document.getElementById('ai-mode-select');
-      const geminiModelField = document.getElementById('gemini-model-field');
-      const ollamaFields = document.getElementById('ollama-fields');
-
-      function syncSettingsModalVisibility() {
-        geminiModelField.style.display = aiModeSelect.value === 'gemini' ? 'flex' : 'none';
-        ollamaFields.style.display = aiModeSelect.value === 'ollama' ? 'flex' : 'none';
-      }
-
-      function openAiSettings() {
-        aiModeSelect.value = aiConfig.mode;
-        document.getElementById('gemini-model').value = aiConfig.geminiModel || 'gemini-2.5-flash';
-        document.getElementById('ollama-url').value = aiConfig.ollamaUrl || 'http://localhost:11434';
-        document.getElementById('ollama-model').value = aiConfig.ollamaModel || 'gemma3:4b';
-        syncSettingsModalVisibility();
-        updateConfigAndBookmarkUI();
-        aiModalBackdrop.classList.add('open');
-      }
-
-      aiModeSelect.addEventListener('change', syncSettingsModalVisibility);
-      document.getElementById('btn-open-ai-settings').addEventListener('click', openAiSettings);
-      dlgEnginePill.addEventListener('click', openAiSettings);
-      document.getElementById('kenta-open-settings').addEventListener('click', openAiSettings);
-      document.getElementById('btn-close-ai-settings').addEventListener('click', () => aiModalBackdrop.classList.remove('open'));
-      aiModalBackdrop.addEventListener('click', e => {
-        if (e.target === aiModalBackdrop) aiModalBackdrop.classList.remove('open');
-      });
-
-      document.getElementById('btn-save-ai-settings').addEventListener('click', () => {
-        aiConfig.mode = aiModeSelect.value;
-        aiConfig.geminiModel = document.getElementById('gemini-model').value.trim() || 'gemini-2.5-flash';
-        aiConfig.ollamaUrl = document.getElementById('ollama-url').value.trim() || 'http://localhost:11434';
-        aiConfig.ollamaModel = document.getElementById('ollama-model').value.trim() || 'gemma3:4b';
-        saveAiConfig();
-        updateConfigAndBookmarkUI();
-        aiModalBackdrop.classList.remove('open');
-        showToast('✅ 已儲存系統設定');
-      });
-
-      document.getElementById('btn-clear-props').addEventListener('click', () => {
-        clearCustomProps();
-        showToast('🧹 已清空所有自訂庭院擺設');
-      });
-
-      document.getElementById('btn-export-blueprint').addEventListener('click', () => {
-        const bp = JSON.stringify({
-          lot: 'LOT_01',
-          time: state.timeOfDay,
-          shojiOpen: state.shojiOpen,
-          lightsOn: state.lightsOn,
-          customProps: placedProps
-        }, null, 2);
-        copyTextSafely(bp, '💾 已複製小鎮藍圖 JSON！');
-      });
-
-      // Sakura Chat History & Quick Chips
-      const sakuraChatHistory = [];
-      const SAKURA_QUICK_CHIPS = [
-        { label: '🌸 種櫻花樹', text: '幫我在庭院種一棵櫻花樹' },
-        { label: '⛩️ 放小鳥居', text: '幫我在院子放一座迷你鳥居' },
-        { label: '🐱 招一隻貓', text: '招一隻小貓咪來庭院玩' },
-        { label: '🪑 放木長椅', text: '在庭院擺一張紅布長椅' },
-        { label: '🌇 切換黃昏', text: '把時間切到黃昏點起燈籠' }
-      ];
-
-      function appendSakuraBubble(role, text, fallbackUrl) {
-        sakuraChatHistory.push({ role, text, fallbackUrl: fallbackUrl || '' });
-        if (sakuraChatHistory.length > 26) sakuraChatHistory.shift();
-        renderSakuraHistory();
-      }
-
-      function renderSakuraHistory() {
-        dlgHistoryEl.innerHTML = '';
-        sakuraChatHistory.forEach(item => {
-          const div = document.createElement('div');
-          div.className = 'chat-msg ' + item.role;
-          div.textContent = item.text;
-          if (item.fallbackUrl) {
-            const br = document.createElement('br');
-            const link = document.createElement('a');
-            link.className = 'gemini-fallback-link';
-            link.href = item.fallbackUrl;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            link.textContent = '🌐 點我開啟 Gemini 官方網頁版';
-            div.appendChild(br);
-            div.appendChild(link);
-          }
-          dlgHistoryEl.appendChild(div);
-        });
-        dlgHistoryEl.scrollTop = dlgHistoryEl.scrollHeight;
-      }
-
-      function executeTownAction(act) {
-        if (!act || typeof act !== 'object') return null;
-        if (act.action === 'add_prop' && act.prop) {
-          const name = spawnTownProp(act.prop, act.x, act.z);
-          if (name) return `✨ 已在庭院新增「${name}」`;
-        }
-        if (act.action === 'clear_props') {
-          clearCustomProps();
-          return '🧹 已清空所有自訂擺設';
-        }
-        if (act.action === 'set_time' && TIME_PRESETS[act.time]) {
-          state.autoTime = false;
-          syncAutoTimeUI();
-          setTimeOfDay(act.time);
-          const labels = { morning: '清晨', day: '午後', sunset: '黃昏', night: '夜晚' };
-          return `🌤️ 已切換為「${labels[act.time]}」氛圍（已暫停自動光影）`;
-        }
-        if (act.action === 'set_shoji') {
-          state.shojiOpen = !!act.open;
-          const el = document.getElementById('toggle-shoji');
-          el.classList.toggle('on', state.shojiOpen);
-          el.setAttribute('aria-checked', String(state.shojiOpen));
-          return state.shojiOpen ? '🚪 已拉開緣側障子門' : '🚪 已關上緣側障子門';
-        }
-        if (act.action === 'set_lights') {
-          state.lightsOn = !!act.on;
-          const el = document.getElementById('toggle-lights');
-          el.classList.toggle('on', state.lightsOn);
-          el.setAttribute('aria-checked', String(state.lightsOn));
-          return state.lightsOn ? '🏮 已點亮和室與燈籠' : '🏮 已關閉室內外燈籠';
-        }
-        return null;
-      }
-
-      function parseAndRunActionTags(replyText) {
-        const actionsExecuted = [];
-        const cleanText = replyText.replace(/\[ACTION:(\{[^\]]*\})\]/g, (_, jsonStr) => {
-          try {
-            const act = JSON.parse(jsonStr);
-            const res = executeTownAction(act);
-            if (res) actionsExecuted.push(res);
-          } catch (e) {}
-          return '';
-        }).trim();
-        return { cleanText, actionsExecuted };
-      }
-
-      function tryLocalHutCommand(userText) {
-        const t = userText.toLowerCase();
-        const actions = [];
-        let reply = '';
-
-        if (/清空|全部移除|重置擺設/.test(t)) {
-          actions.push({ action: 'clear_props' });
-          reply = '沒問題，我已經把庭院裡新增的擺設都收乾淨囉！';
-        }
-        if (/櫻花|花樹/.test(t) && /種|放|加|擺|多/.test(t)) {
-          actions.push({ action: 'add_prop', prop: 'sakura' });
-          reply = '好呀！我幫你在庭院空位多植了一棵櫻花樹，起風的時候花瓣飄起來一定更美～';
-        } else if (/楓|紅楓/.test(t) && /種|放|加|擺|多/.test(t)) {
-          actions.push({ action: 'add_prop', prop: 'maple' });
-          reply = '幫你添了一棵紅楓樹，跟青灰色的燻瓦屋頂配起來特別有京都秋意！';
-        } else if (/鳥居/.test(t)) {
-          actions.push({ action: 'add_prop', prop: 'torii' });
-          reply = '迷你朱紅鳥居立好囉！整座日式庭院的儀式感馬上提升了一階。';
-        } else if (/貓|喵/.test(t)) {
-          actions.push({ action: 'add_prop', prop: 'cat' });
-          reply = '喵～我放了點小魚乾，把一隻可愛的三花貓招進庭院裡曬太陽囉！';
-        } else if (/長椅|椅子|凳子/.test(t)) {
-          actions.push({ action: 'add_prop', prop: 'bench' });
-          reply = '和風紅布長椅擺好囉，走累了隨時可以在院子坐下來賞花喝茶。';
-        } else if (/傘|茶攤|紙傘/.test(t)) {
-          actions.push({ action: 'add_prop', prop: 'umbrella' });
-          reply = '茶屋紅紙傘撐起來了！待會泡壺熱抹茶端出來剛剛好。';
-        } else if (/石燈籠|燈籠/.test(t) && /放|加|種|擺|多/.test(t)) {
-          actions.push({ action: 'add_prop', prop: 'lantern' });
-          reply = '幫你在庭院多點了一盞春日石燈籠，晚上散步的時候石板路會更溫暖。';
-        }
-
-        if (/清晨|早上|早晨/.test(t) && /切|換|轉|看/.test(t)) {
-          actions.push({ action: 'set_time', time: 'morning' });
-          reply = reply || '已經幫你換成清晨的微光，露水配著庭院空氣最清新了！';
-        } else if (/午後|白天|中午/.test(t) && /切|換|轉|看/.test(t)) {
-          actions.push({ action: 'set_time', time: 'day' });
-          reply = reply || '切回午後暖陽囉，現在屋瓦和木紋的細節看得最清楚。';
-        } else if (/黃昏|夕陽|傍晚/.test(t) && /切|換|轉|看/.test(t)) {
-          actions.push({ action: 'set_time', time: 'sunset' });
-          actions.push({ action: 'set_lights', on: true });
-          reply = reply || '夕陽西下了，我也順手把室內和門口的燈籠點亮，氣氛很棒對吧？';
-        } else if (/夜晚|晚上|夜景|天黑/.test(t) && /切|換|轉|看/.test(t)) {
-          actions.push({ action: 'set_time', time: 'night' });
-          actions.push({ action: 'set_lights', on: true });
-          reply = reply || '夜幕低垂囉，石燈籠與和室暖光都點起來了，很適合安靜思考。';
-        }
-
-        if (/關門|關上.*門|關.*障子/.test(t)) {
-          actions.push({ action: 'set_shoji', open: false });
-          reply = reply || '好的，已經幫你把緣側的障子拉門輕輕闔上了。';
-        } else if (/開門|拉開.*門|開.*障子/.test(t)) {
-          actions.push({ action: 'set_shoji', open: true });
-          reply = reply || '緣側障子門拉開囉，轉到側面就能看進榻榻米和室與掛軸！';
-        }
-
-        if (/關燈/.test(t)) {
-          actions.push({ action: 'set_lights', on: false });
-          reply = reply || '燈籠與室內燈先幫你關掉了。';
-        } else if (/開燈|點燈/.test(t) && actions.length === 0) {
-          actions.push({ action: 'set_lights', on: true });
-          reply = reply || '已經把屋內和庭院的燈籠都點亮囉！';
-        }
-
-        if (actions.length === 0) return null;
-        const notes = [];
-        actions.forEach(a => {
-          const r = executeTownAction(a);
-          if (r) notes.push(r);
-        });
-        return { cleanText: reply, actionsExecuted: notes };
-      }
-
-      function buildSakuraSystemPrompt() {
-        return `你是住在 3D 日式古民家小鎮裡的庭院管家兼 AI 智囊「小櫻」，個性溫柔俐落，請用繁體中文、自然簡短（2～4 句）回覆。
-若主人想改造 3D 小屋，可在回覆結尾附上 JSON 指令（格式不可改）：
-- 新增擺設：[ACTION:{"action":"add_prop","prop":"sakura|maple|lantern|bench|torii|cat|umbrella"}]
-- 切換時間：[ACTION:{"action":"set_time","time":"morning|day|sunset|night"}]
-- 開關緣側障子門：[ACTION:{"action":"set_shoji","open":true|false}]
-- 開關燈籠：[ACTION:{"action":"set_lights","on":true|false}]
-- 清空自訂擺設：[ACTION:{"action":"clear_props"}]
-目前場景狀態：時間=${state.timeOfDay}，障子門=${state.shojiOpen ? '開' : '關'}，燈光=${state.lightsOn ? '亮' : '暗'}，已新增擺設數=${placedProps.length}。`;
-      }
-
-      function jumpToGeminiWeb(promptText) {
-        const text = (promptText || '').trim();
-        if (text) copyTextSafely(text, '📋 已複製提問，正在開啟 Gemini 官方網頁版...');
-        else showToast('🌐 正在開啟 Gemini 官方網頁版...');
-        const url = 'https://gemini.google.com/app';
-        window.open(url, '_blank', 'noopener,noreferrer');
-        return url;
-      }
-
-      // 呼叫免費版 Gemini Flash API（若指定模型退役或 404，自動切換備援免費模型）
-      async function callGeminiFreeApi(contents, systemPrompt) {
-        const preferred = (aiConfig.geminiModel || 'gemini-2.5-flash').trim();
-        const candidates = [preferred, 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite']
-          .filter((m, idx, arr) => m && arr.indexOf(m) === idx);
-
-        let lastErr = null;
-        for (let i = 0; i < candidates.length; i++) {
-          const modelName = candidates[i];
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(aiConfig.geminiKey)}`;
-          const resp = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              system_instruction: { parts: [{ text: systemPrompt }] },
-              contents
-            })
-          });
-
-          if (resp.ok) {
-            const data = await resp.json();
-            const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '（模型未回傳內容）';
-            if (aiConfig.geminiModel !== modelName) {
-              aiConfig.geminiModel = modelName;
-              saveAiConfig();
-              updateConfigAndBookmarkUI();
-            }
-            return { text, usedModel: modelName };
-          }
-
-          let errMsg = `HTTP ${resp.status}`;
-          try {
-            const errJson = await resp.json();
-            if (errJson.error && errJson.error.message) errMsg = errJson.error.message;
-          } catch (e) {}
-
-          if (resp.status === 404) {
-            lastErr = new Error(`模型 ${modelName} 不可用`);
-            continue; // 自動嘗試下一個免費層 Flash 模型
-          }
-          if (resp.status === 429) {
-            throw new Error('已達免費版每分鐘或每日額度上限，請稍後再試');
-          }
-          if (resp.status === 401) {
-            const prefixHint = /^AIza/.test(aiConfig.geminiKey) ? '' : '（目前金鑰不是 AIza 開頭，可能誤貼其他平台金鑰）';
-            throw new Error(`API 金鑰驗證失敗（401 Unauthorized）${prefixHint}，請重新從 Google AI Studio 產生免費金鑰`);
-          }
-          if (resp.status === 400 || resp.status === 403) {
-            throw new Error(`金鑰無效或被網址限制阻擋（${errMsg}）`);
-          }
-          throw new Error(`Gemini API 回應錯誤 ${resp.status}（${errMsg}）`);
-        }
-        throw lastErr || new Error('找不到可用的 Gemini 免費版模型');
-      }
-
       async function sendSakuraMessage(userText) {
         const text = (userText || '').trim();
         if (!text) return;
@@ -4090,7 +3869,8 @@
             const contents = sakuraChatHistory.slice(-8)
               .filter(m => m.role === 'user' || m.role === 'npc')
               .map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text }] }));
-            const result = await callGeminiFreeApi(contents, buildSakuraSystemPrompt());
+            const needsLiveSearch = /天氣|氣溫|下雨|電影|上映|票房|股票|股價|收盤|大盤|台股|新聞|匯率|今日|今天|現在|即時/.test(text);
+            const result = await callGeminiFreeApi(contents, buildSakuraSystemPrompt(), { useSearch: needsLiveSearch });
             const parsed = parseAndRunActionTags(result.text);
             if (parsed.cleanText) appendSakuraBubble('npc', parsed.cleanText);
             parsed.actionsExecuted.forEach(note => appendSakuraBubble('sys', note));
